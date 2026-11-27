@@ -149,6 +149,15 @@ return [
     ],
 
     /*
+    | The app's Enquiries section (list in tabs, create): a class implementing
+    | Netweb\CallLogger\Contracts\EnquiryManager that uses the CRM's own rules
+    | and code. null = the app hides it.
+    */
+    'enquiries' => [
+        'manager' => null,
+    ],
+
+    /*
     | "Assigned today" on the app's dashboard: the host's table with one row per
     | assignment of a lead to a user. Rows of today for the user, where every
     | `where` column matches and `where_null` columns are empty. model null = off.

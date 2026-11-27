@@ -5,6 +5,7 @@ use Netweb\CallLogger\App\Http\Controllers\Api\AuthController;
 use Netweb\CallLogger\App\Http\Controllers\Api\CallController;
 use Netweb\CallLogger\App\Http\Controllers\Api\CallRequestController;
 use Netweb\CallLogger\App\Http\Controllers\Api\DeviceController;
+use Netweb\CallLogger\App\Http\Controllers\Api\EnquiryController;
 use Netweb\CallLogger\App\Http\Controllers\Api\FollowUpController;
 
 // Not in the host's `api` group: its throttle is keyed by IP, which every phone
@@ -35,6 +36,12 @@ Route::prefix(config('call-logger.route_prefix'))->as('call-logger.api.')->group
         Route::get('follow-ups/options', [FollowUpController::class, 'options'])->name('follow-ups.options');
         Route::get('leads', [FollowUpController::class, 'leads'])->name('leads.search');
         Route::get('leads/assigned-today', [FollowUpController::class, 'assignedToday'])->name('leads.assigned-today');
+
+        // Enquiries section
+        Route::get('enquiries', [EnquiryController::class, 'index'])->name('enquiries.index');
+        Route::get('enquiries/form', [EnquiryController::class, 'form'])->name('enquiries.form');
+        Route::get('enquiries/lookup', [EnquiryController::class, 'lookup'])->name('enquiries.lookup');
+        Route::post('enquiries', [EnquiryController::class, 'store'])->name('enquiries.store');
         Route::get('leads/{id}', [FollowUpController::class, 'show'])->whereNumber('id')->name('leads.show');
     });
 });
