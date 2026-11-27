@@ -52,7 +52,7 @@ class FollowUps
         return $query
             ->when($config['done_column'] ?? null, fn($q, $done) => $q->whereNull($done))
             ->when($config['pending_where'] ?? [], fn($q, $where) => $q->where($where))
-            // e.g. Lefroy: status is not 'close' (an empty status counts as pending).
+            // e.g. status is not 'close' (an empty status counts as pending).
             ->when($config['pending_where_not'] ?? [], function ($q, $not) {
                 foreach ($not as $column => $values) {
                     $q->where(fn($w) => $w->whereNotIn($column, (array) $values)->orWhereNull($column));

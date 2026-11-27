@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Hosts that keep several clients in one database (config
- * call-logger.client_column, e.g. Lefroy's client_id) scope every row to the
+ * call-logger.client_column, e.g. client_id) scope every row to the
  * user's client. With one database per client (column null) scoping is off and
  * rows carry client_id 0.
  */

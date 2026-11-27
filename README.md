@@ -5,8 +5,8 @@ phone; the app uploads every call (and its recording) and the CRM links it to
 the lead with that number. Also: a **Call** button that rings the counsellor's
 phone (click-to-call), and **follow-up reminders** pushed to the phone.
 
-Works with one database (e.g. Lefroy) or one database per client chosen by
-subdomain (e.g. acsaas). Requires Laravel 11+, PHP 8.2+, Sanctum 4.
+Works with one database shared by several clients (a `client_id` column) or one
+database per client chosen by subdomain. Requires Laravel 11+, PHP 8.2+, Sanctum 4.
 
 ## 1. Install
 
@@ -43,7 +43,7 @@ replaces the default as a whole.
 | `follow_ups.*` | Follow-up model and columns, or `model => null` for no reminders |
 | `fcm.credentials` | Firebase service-account JSON (`CALL_LOGGER_FCM_CREDENTIALS`), for click-to-call and reminders |
 
-### One database, several clients (Lefroy)
+### One database, several clients
 
 ```php
 'client_column' => 'client_id',                  // users.client_id
@@ -113,7 +113,7 @@ Each is off until configured; the app hides what a CRM does not offer.
 | Feature in the app | Config | Host code |
 |---|---|---|
 | Follow-ups: Today / Pending / Completed, reminders (e.g. 10 min before and at the time) | `follow_ups.*` (model, columns, `pending_where`, `completed_where`, `remind_before_minutes`) | — |
-| Follow-up form, drawn from the CRM's description (e.g. acsaas: call attended / close / quick notes; Lefroy: Warm / Cold / Close + mode) | `follow_ups.form.fields` (types, options, `show_if` / `hide_if`, `value_when_hidden`, `closes`: see `FormSchema`) | Optional `Contracts\FollowUpWriter`: `form()` per lead, `create()` with the CRM's follow-up service; default `SimpleFollowUpWriter` is config only |
+| Follow-up form, drawn from the CRM's description (e.g. call attended / close / quick notes, or lead status + mode) | `follow_ups.form.fields` (types, options, `show_if` / `hide_if`, `value_when_hidden`, `closes`: see `FormSchema`) | Optional `Contracts\FollowUpWriter`: `form()` per lead, `create()` with the CRM's follow-up service; default `SimpleFollowUpWriter` is config only |
 | Enquiry screen (details, follow-ups, calls) and search by ID / name / phone | `lead.detail_fields` (label => attribute or `relation.column`), `lead.search_columns` | — |
 | Assigned today (dashboard) | `assignments.*` (assignment table, columns, `where`, `where_null`) | — |
 | Enquiries: my enquiries in tabs, New enquiry | `enquiries.manager` | `Contracts\EnquiryManager`: the CRM's form, permission, save path and list tabs |

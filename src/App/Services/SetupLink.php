@@ -7,12 +7,12 @@ use Illuminate\Http\Request;
 /**
  * The setup link encoded in the "Connect phone" QR code. Must match
  * lib/core/setup_link.dart in the app:
- * lefroycalltracker://setup?server=https%3A%2F%2Fcrm.example.com&org=Lefroy
+ * calltracker://setup?server=https%3A%2F%2Fcrm.example.com&org=Example
  * plus th/tv (tenant header name/value) for hosts with one database per tenant.
  */
 class SetupLink
 {
-    public const SCHEME = 'lefroycalltracker';
+    public const SCHEME = 'calltracker';
 
     /**
      * $header: ['name' => ..., 'value' => ...] the app must send on every request so
