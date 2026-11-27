@@ -35,19 +35,25 @@ class FollowUpReminders
             ->whereNotNull($config['user_column'])
             ->whereBetween($config['due_column'], [
                 $oldest->copy()->startOfDay(),
-                $now->copy()->addMinutes((int) $config['remind_before_minutes']),
+                $now->copy()->addMinutes(max(static::offsets())),
             ])
             ->get()
-            ->filter(fn(Model $f) => static::remindAt($f)->lte($now) && static::dueAt($f)->gte($oldest));
+            ->filter(fn(Model $f) => static::dueAt($f)->gte($oldest));
         if ($candidates->isEmpty()) {
             return [];
         }
 
-        // Already reminded for this due time. Moving a follow-up to a new time reminds again.
+        // Reminders already sent, per due time and offset. Moving a follow-up to a new time reminds again.
         $done = FollowUpReminder::whereIn('follow_up_id', $candidates->modelKeys())->get()
-            ->map(fn($r) => $r->follow_up_id . '|' . $r->due_at->format('Y-m-d H:i:s'))
+            ->map(fn($r) => static::key($r->follow_up_id, $r->due_at, (int) $r->minutes_before))
             ->flip();
-        $pending = $candidates->reject(fn(Model $f) => $done->has($f->getKey() . '|' . static::rawDue($f)->format('Y-m-d H:i:s')));
+        // Per follow-up: the reminder times that have passed and were not sent yet.
+        $passed = $candidates->mapWithKeys(fn(Model $f) => [$f->getKey() => array_values(array_filter(
+            static::offsetsFor($f),
+            fn(int $before) => static::dueAt($f)->subMinutes($before)->lte($now)
+                && !$done->has(static::key($f->getKey(), static::rawDue($f), $before)),
+        ))]);
+        $pending = $candidates->filter(fn(Model $f) => $passed[$f->getKey()] !== []);
 
         $userModel = config('call-logger.user_model');
         $activeScope = config('call-logger.user_active_scope');
@@ -66,23 +72,30 @@ class FollowUpReminders
             if (!$user || !ClientAccess::allowed($user)) {
                 continue; // Inactive user or client without call tracking: never reminded.
             }
-            $status = static::remind($followUp, $user, $lead);
+            // Several passed at once (e.g. added 5 minutes before it is due): one push, the latest.
+            $status = static::remind($followUp, $user, $lead, $passed[$followUp->getKey()], $now);
             $counts[$status] = ($counts[$status] ?? 0) + 1;
         }
         return $counts;
     }
 
-    protected static function remind(Model $followUp, Model $user, ?Model $lead): string
+    /** $offsets: the passed reminder times (minutes before), all recorded; the push is for the last one. */
+    protected static function remind(Model $followUp, Model $user, ?Model $lead, array $offsets, Carbon $now): string
     {
         $config = config('call-logger.follow_ups');
-        $record = fn(string $status, ?string $error = null) => FollowUpReminder::create([
-            'follow_up_id' => $followUp->getKey(),
-            'employee_id'  => $user->getKey(),
-            'enquiry_id'   => $lead?->getKey(),
-            'due_at'       => static::rawDue($followUp),
-            'status'       => $status,
-            'error'        => $error ? substr($error, 0, 250) : null,
-        ]);
+        $record = function (string $status, ?string $error = null) use ($followUp, $user, $lead, $offsets) {
+            foreach ($offsets as $before) {
+                FollowUpReminder::create([
+                    'follow_up_id'   => $followUp->getKey(),
+                    'employee_id'    => $user->getKey(),
+                    'enquiry_id'     => $lead?->getKey(),
+                    'due_at'         => static::rawDue($followUp),
+                    'minutes_before' => $before,
+                    'status'         => $status,
+                    'error'          => $error ? substr($error, 0, 250) : null,
+                ]);
+            }
+        };
 
         $device = ClickToCall::phoneFor($user);
         if (!$device || !PushSender::configured()) {
@@ -95,9 +108,12 @@ class FollowUpReminders
         $phone = $rawPhone !== '' ? PhoneNormalizer::normalize($rawPhone) : null;
         $note = trim((string) $followUp->getAttribute($config['note_column']));
         $when = static::isAllDay($followUp) ? 'Today' : static::dueAt($followUp)->format('g:i A');
+        // Ahead of time: "Follow-up in 10 min"; at (or after) the time: "Follow-up".
+        $minutesLeft = (int) ceil($now->diffInSeconds(static::dueAt($followUp), false) / 60);
+        $title = min($offsets) > 0 && $minutesLeft > 0 ? "Follow-up in {$minutesLeft} min: {$name}" : "Follow-up: {$name}";
 
         try {
-            PushSender::send($device->push_token, "Follow-up: {$name}", $note === '' ? $when : "{$when} · {$note}", [
+            PushSender::send($device->push_token, $title, $note === '' ? $when : "{$when} · {$note}", [
                 'type'         => 'follow_up',
                 'follow_up_id' => $followUp->getKey(),
                 'enquiry_id'   => $lead?->getKey() ?? '',
@@ -105,9 +121,10 @@ class FollowUpReminders
                 'phone'        => $phone && strlen($phone['last10']) === 10 ? '+' . $phone['phone'] : '',
                 'note'         => $note,
                 'due'          => $when,
+                'minutes_before' => min($offsets),
             ], [
                 'channel'     => 'follow_ups',
-                // One notification per follow-up; a later one for another lead does not replace it.
+                // One notification per follow-up: the one at the time replaces the early one.
                 'tag'         => 'follow-up-' . $followUp->getKey(),
                 'ttl_minutes' => (int) $config['skip_older_than_hours'] * 60,
             ]);
@@ -147,11 +164,22 @@ class FollowUpReminders
         return $due->copy()->setTime($hour, $minute);
     }
 
-    /** When to push: remind_before_minutes ahead, or all_day_time for date-only ones. */
-    protected static function remindAt(Model $followUp): Carbon
+    /** Minutes before the due time to push, e.g. [10, 0]: 10 minutes ahead and at the time. */
+    protected static function offsets(): array
     {
-        return static::isAllDay($followUp)
-            ? static::dueAt($followUp)
-            : static::dueAt($followUp)->subMinutes((int) config('call-logger.follow_ups.remind_before_minutes'));
+        $offsets = array_unique(array_map('intval', (array) config('call-logger.follow_ups.remind_before_minutes', 10)));
+        rsort($offsets);
+        return $offsets ?: [0];
+    }
+
+    /** Date-only follow-ups get one reminder, at all_day_time. */
+    protected static function offsetsFor(Model $followUp): array
+    {
+        return static::isAllDay($followUp) ? [0] : static::offsets();
+    }
+
+    protected static function key($followUpId, $dueAt, int $before): string
+    {
+        return $followUpId . '|' . Carbon::parse($dueAt)->format('Y-m-d H:i:s') . '|' . $before;
     }
 }

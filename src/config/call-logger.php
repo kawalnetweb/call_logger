@@ -101,6 +101,9 @@ return [
     | is due (sent through the same Firebase setup as click-to-call). Maps the
     | host's follow-up table; model null = no reminders.
     |
+    | remind_before_minutes: minutes before the due time to push, one number or
+    | a list ([10, 0] = 10 minutes ahead and at the time).
+    |
     | A follow-up is pending while done_column is empty (null = not checked)
     | and every pending_where column matches, and is due at due_column. Ones
     | saved without a time (00:00) are reminded at all_day_time. Ones more than

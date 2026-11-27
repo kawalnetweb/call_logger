@@ -14,6 +14,7 @@ class FollowUpReminder extends Model
         'employee_id',
         'enquiry_id',
         'due_at',
+        'minutes_before',
         'status',
         'error',
     ];
