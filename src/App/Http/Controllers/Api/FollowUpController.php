@@ -29,11 +29,10 @@ class FollowUpController extends Controller
         return response()->json(FollowUps::list($request->user(), $data['filter'] ?? 'today', (int) ($data['page'] ?? 1)));
     }
 
-    /** GET /leads?q=…: the counsellor's leads (every lead for admins) matching name or phone. */
+    /** GET /leads?q=…: the counsellor's leads (every lead for admins) matching id, name or phone. */
     public function leads(Request $request)
     {
-        abort_unless(FollowUpReminders::enabled(), 404, 'Follow-ups are not set up on this CRM.');
-        $data = $request->validate(['q' => 'required|string|min:2|max:100']);
+        $data = $request->validate(['q' => 'required|string|min:1|max:100']);
 
         return response()->json(['leads' => FollowUps::searchLeads($request->user(), trim($data['q']))]);
     }

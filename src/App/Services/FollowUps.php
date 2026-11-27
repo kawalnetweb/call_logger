@@ -125,8 +125,12 @@ class FollowUps
                     $q->orWhere($config['secondary_assigned_column'], $user->getKey());
                 }
             }))
-            ->where(function ($q) use ($columns, $config, $search, $digits) {
-                // A phone number, or every word in some column ("Kawal Sohi" over first/last name).
+            ->where(function ($q) use ($columns, $config, $search, $digits, $model) {
+                // The enquiry id ("57914" or "#57914"), a phone number, or every word in
+                // some column ("Kawal Sohi" over first/last name).
+                if (preg_match('/^#?\d+$/', trim($search))) {
+                    $q->orWhere((new $model)->getKeyName(), (int) ltrim(trim($search), '#'));
+                }
                 if (strlen($digits) >= 4) {
                     $q->orWhere($config['phone_column'], 'like', '%' . $digits . '%');
                 }
@@ -140,6 +144,10 @@ class FollowUps
                     }
                 });
             })
+            // An exact id match first, then the newest.
+            ->when(preg_match('/^#?\d+$/', trim($search)), fn($q) => $q->orderByRaw(
+                (new $model)->getKeyName() . ' = ? DESC', [(int) ltrim(trim($search), '#')]
+            ))
             ->latest($model::make()->getKeyName())
             ->limit($limit)
             ->get()
