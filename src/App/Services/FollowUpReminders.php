@@ -29,10 +29,8 @@ class FollowUpReminders
         $oldest = $now->copy()->subHours((int) $config['skip_older_than_hours']);
 
         // All-day follow-ups (00:00) are reminded later that day, so start from the oldest day.
-        $candidates = $config['model']::query()
-            ->when($config['done_column'] ?? null, fn($q, $done) => $q->whereNull($done))
-            ->when($config['pending_where'] ?? [], fn($q, $where) => $q->where($where))
-            ->whereNotNull($config['user_column'])
+        $candidates = FollowUps::pending($config['model']::query())
+            ->when(($config['owner'] ?? 'user_column') !== 'lead', fn($q) => $q->whereNotNull($config['user_column']))
             ->whereBetween($config['due_column'], [
                 $oldest->copy()->startOfDay(),
                 $now->copy()->addMinutes(max(static::offsets())),
@@ -55,19 +53,23 @@ class FollowUpReminders
         ))]);
         $pending = $candidates->filter(fn(Model $f) => $passed[$f->getKey()] !== []);
 
-        $userModel = config('call-logger.user_model');
-        $activeScope = config('call-logger.user_active_scope');
-        $users = $userModel::whereKey($pending->pluck($config['user_column'])->unique()->all())
-            ->when($activeScope, fn($q) => $q->{$activeScope}())
-            ->get()
-            ->keyBy(fn($u) => $u->getKey());
         $leads = config('call-logger.lead.model')::whereKey($pending->pluck($config['lead_column'])->filter()->unique()->all())
             ->get()
             ->keyBy(fn($l) => $l->getKey());
+        // The counsellor to remind: the follow-up's user, or the enquiry's assigned counsellor.
+        $owners = $pending->mapWithKeys(fn(Model $f) => [
+            $f->getKey() => FollowUps::ownerId($f, $leads->get($f->getAttribute($config['lead_column']))),
+        ]);
+        $userModel = config('call-logger.user_model');
+        $activeScope = config('call-logger.user_active_scope');
+        $users = $userModel::whereKey($owners->filter()->unique()->values()->all())
+            ->when($activeScope, fn($q) => $q->{$activeScope}())
+            ->get()
+            ->keyBy(fn($u) => $u->getKey());
 
         $counts = [];
         foreach ($pending as $followUp) {
-            $user = $users->get($followUp->getAttribute($config['user_column']));
+            $user = $users->get($owners[$followUp->getKey()]);
             $lead = $leads->get($followUp->getAttribute($config['lead_column']));
             if (!$user || !ClientAccess::allowed($user)) {
                 continue; // Inactive user or client without call tracking: never reminded.

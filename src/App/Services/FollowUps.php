@@ -18,10 +18,32 @@ class FollowUps
     public const FILTERS = ['today', 'pending', 'completed'];
 
     /** Follow-ups assigned to $user. */
+    /**
+     * Follow-ups that are $user's: by the follow-up's user column, or (owner
+     * 'lead') by the enquiry's assigned counsellor, for CRMs whose follow-up user
+     * column is whoever wrote it.
+     */
     public static function forUser(Model $user): Builder
     {
         $config = config('call-logger.follow_ups');
-        return $config['model']::query()->where($config['user_column'], $user->getKey());
+        $query = $config['model']::query();
+        if (($config['owner'] ?? 'user_column') !== 'lead') {
+            return $query->where($config['user_column'], $user->getKey());
+        }
+        $lead = config('call-logger.lead');
+        return $query->whereIn($config['lead_column'], $lead['model']::query()
+            ->select((new $lead['model'])->getKeyName())
+            ->where($lead['assigned_column'], $user->getKey())
+            ->when(ClientScope::enabled(), fn($q) => $q->where($lead['client_column'], ClientScope::id($user))));
+    }
+
+    /** The user a follow-up belongs to (see forUser), from the follow-up and its lead. */
+    public static function ownerId(Model $followUp, ?Model $lead)
+    {
+        $config = config('call-logger.follow_ups');
+        return ($config['owner'] ?? 'user_column') === 'lead'
+            ? $lead?->getAttribute(config('call-logger.lead.assigned_column'))
+            : $followUp->getAttribute($config['user_column']);
     }
 
     public static function pending(Builder $query): Builder
@@ -29,7 +51,13 @@ class FollowUps
         $config = config('call-logger.follow_ups');
         return $query
             ->when($config['done_column'] ?? null, fn($q, $done) => $q->whereNull($done))
-            ->when($config['pending_where'] ?? [], fn($q, $where) => $q->where($where));
+            ->when($config['pending_where'] ?? [], fn($q, $where) => $q->where($where))
+            // e.g. Lefroy: status is not 'close' (an empty status counts as pending).
+            ->when($config['pending_where_not'] ?? [], function ($q, $not) {
+                foreach ($not as $column => $values) {
+                    $q->where(fn($w) => $w->whereNotIn($column, (array) $values)->orWhereNull($column));
+                }
+            });
     }
 
     public static function completed(Builder $query): Builder
@@ -95,15 +123,37 @@ class FollowUps
         ];
     }
 
+    /**
+     * A lead for the app. phone is the number to dial; phone_display is what to show,
+     * masked (+9198XXXXXX10) for users without lead.phone_visible (e.g. a permission),
+     * as the CRM masks it on its own pages.
+     */
     public static function leadArray(Model $lead): array
     {
         $config = config('call-logger.lead');
         $phone = PhoneNormalizer::normalize((string) $lead->getAttribute($config['phone_column']));
+        $dial = strlen($phone['last10']) === 10 ? '+' . $phone['phone'] : '';
+        $shown = $dial === '' || static::phoneVisible()
+            ? $dial
+            : substr($dial, 0, 5) . str_repeat('X', max(0, strlen($dial) - 7)) . substr($dial, -2);
         return [
-            'id'    => $lead->getKey(),
-            'name'  => ucwords((string) $lead->getAttribute($config['name_column'])),
-            'phone' => strlen($phone['last10']) === 10 ? '+' . $phone['phone'] : '',
+            'id'            => $lead->getKey(),
+            'name'          => ucwords((string) $lead->getAttribute($config['name_column'])),
+            'phone'         => $dial,
+            'phone_display' => $shown,
         ];
+    }
+
+    /** lead.phone_visible: null = always; [method, ...args] called on the request's user. */
+    protected static function phoneVisible(): bool
+    {
+        $check = config('call-logger.lead.phone_visible');
+        if (!$check) {
+            return true;
+        }
+        $user = request()->user();
+        $method = array_shift($check);
+        return $user && method_exists($user, $method) && (bool) $user->{$method}(...$check);
     }
 
     /**

@@ -117,6 +117,12 @@ return [
         'due_column'            => 'due_at',
         'done_column'           => 'completed_at',
         'pending_where'         => [],
+        // Pending also needs these columns NOT to have these values (null counts as
+        // pending), e.g. ['status' => 'close'].
+        'pending_where_not'     => [],
+        // Whose follow-ups: 'user_column' (the follow-up's user) or 'lead' (the
+        // enquiry's assigned counsellor, lead.assigned_column); also who is reminded.
+        'owner'                 => 'user_column',
         'note_column'           => 'note',
         'remind_before_minutes' => 10,
         'all_day_time'          => '10:00',
@@ -210,6 +216,10 @@ return [
         'name_column'     => 'name',
         // Columns the app's lead search matches (the phone is also matched by digits).
         'search_columns'  => ['name'],
+        // Who sees the full phone number in the app: null = everyone, or a user
+        // method and its arguments, e.g. ['hasPermission', 'enquiries_view_phone'];
+        // others see it masked (calling still works).
+        'phone_visible'   => null,
         // The app's enquiry screen: label => attribute, accessor or relation path
         // ("branch.name"). Empty values are left out.
         'detail_fields'   => [
