@@ -133,6 +133,19 @@ return [
         'writer'                => null,
         'create_defaults'       => [],
         'complete_set'          => [],
+        // Column on the answered follow-up for "call attended" (SimpleFollowUpWriter).
+        'call_attended_column'  => null,
+        // The app's follow-up form, mirroring the CRM's own: quick notes that fill
+        // the note, note length, the "Call attended?" question (not attended fills
+        // not_attended_note), and "Close enquiry?" (only if the writer can close it).
+        'form' => [
+            'quick_notes'       => [],
+            'note_min'          => 1,
+            'note_max'          => 1000,
+            'call_attended'     => false,
+            'not_attended_note' => null,
+            'close_enquiry'     => false,
+        ],
     ],
 
     /*
