@@ -1,0 +1,125 @@
+# netweb/call-logger
+
+Laravel side of the **Call Tracker** Android app. Counsellors log in on their
+phone; the app uploads every call (and its recording) and the CRM links it to
+the lead with that number. Also: a **Call** button that rings the counsellor's
+phone (click-to-call), and **follow-up reminders** pushed to the phone.
+
+Works with one database (e.g. Lefroy) or one database per client chosen by
+subdomain (e.g. acsaas). Requires Laravel 11+, PHP 8.2+, Sanctum 4.
+
+## 1. Install
+
+```jsonc
+// composer.json of the host project
+"repositories": {
+    "call-logger": { "type": "path", "url": "packages/call-logger", "options": { "symlink": true } }
+}
+```
+
+```sh
+composer require "netweb/call-logger:*@dev"
+php artisan vendor:publish --tag=call-logger-config   # config/call-logger.php
+```
+
+When the package moves to its own repository, only the `repositories` entry
+changes (`"type": "vcs", "url": "git@github.com:…/call-logger.git"`). For local
+development of several projects at once, point each one's path repository at
+the same folder.
+
+## 2. Configure (`config/call-logger.php`)
+
+Keep only the keys that differ from the package defaults
+(`src/config/call-logger.php`, every key documented there). Each top-level key
+replaces the default as a whole.
+
+| Key | What to set |
+|---|---|
+| `user_model`, `user_active_scope` | Model counsellors log in with; scope that keeps active users |
+| `lead.*` | Lead model, phone / name / assigned-user columns, route of the lead page |
+| `admin_methods` | User methods that make someone an admin (sees all calls, devices, QR page) |
+| `connect_page.*` | Middleware, guard and layout of the CRM pages |
+| `branch_session_key` | Session key of the selected branch (filters calls), or null |
+| `follow_ups.*` | Follow-up model and columns, or `model => null` for no reminders |
+| `fcm.credentials` | Firebase service-account JSON (`CALL_LOGGER_FCM_CREDENTIALS`), for click-to-call and reminders |
+
+### One database, several clients (Lefroy)
+
+```php
+'client_column' => 'client_id',                  // users.client_id
+'lead' => [..., 'client_column' => 'client_id'],  // enquiries.client_id
+```
+
+Run `php artisan migrate` as usual.
+
+### One database per client, chosen by subdomain (acsaas)
+
+```php
+'tenancy' => [
+    'resolver'       => \App\CallLogger\SubdomainTenancy::class,
+    'request_header' => 'subdomain',   // header the host's middleware reads on api/*
+],
+'load_migrations' => false,
+'client_column'   => null,
+```
+
+The resolver implements `Netweb\CallLogger\Contracts\TenantResolver` with the
+host's own helpers:
+
+```php
+class SubdomainTenancy implements TenantResolver
+{
+    public function current(): ?string;          // tenant of this request / job
+    public function all(): array;                // every tenant, for jobs and migrations
+    public function switchTo(string $t): bool;   // point the default connection at it
+}
+```
+
+The host's middleware must already switch the database for requests (web and
+`api/*`). The setup QR code carries `request_header` and its value, and the app
+sends it with every request.
+
+Create the tables in every client database (also after adding a client):
+
+```sh
+php artisan call-logger:migrate               # all tenants
+php artisan call-logger:migrate --tenant=kbc  # one tenant
+```
+
+## 3. Add to the host's screens
+
+```blade
+{{-- Lead page: tab bar (add 'bare' => true when tabs are plain <a> links) --}}
+@includeIf('call-logger::partials.lead-tab-nav', ['lead' => $enquiry])
+{{-- Lead page: tab panes --}}
+@includeIf('call-logger::partials.lead-tab-pane', ['lead' => $enquiry])
+{{-- Next to the lead's phone number --}}
+@includeIf('call-logger::partials.call-button', ['lead' => $enquiry])
+```
+
+```php
+// Sidebar menu array (name/url/icon/image/active/permission/submenu format)
+...(class_exists(\Netweb\CallLogger\App\Services\HostMenu::class)
+    ? \Netweb\CallLogger\App\Services\HostMenu::client() : []),
+```
+
+Pages: Call Logs (`/call-tracker/calls`), Devices (`/call-tracker/devices`),
+Connect Phone (`/call-tracker/connect`, the QR code counsellors scan).
+
+## 4. Scheduler
+
+The package schedules its own jobs (the host only needs Laravel's cron,
+`* * * * * php artisan schedule:run`). With tenancy they run once per tenant.
+
+| Command | When |
+|---|---|
+| `call-logger:follow-up-reminders` | every minute (when `follow_ups.model` is set) |
+| `call-logger:index-leads` | daily 02:30: phone index used to match calls to leads |
+| `call-logger:purge-recordings` | daily 03:00: recordings older than `retention_months` |
+
+## 5. Check it works
+
+```sh
+curl -H "Accept: application/json" [-H "subdomain: kbc"] https://crm.example.com/api/call-tracker/v1/info
+# {"app":"call-tracker","api_version":1,"name":"…"}
+```
