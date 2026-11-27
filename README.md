@@ -106,7 +106,28 @@ php artisan call-logger:migrate --tenant=kbc  # one tenant
 Pages: Call Logs (`/call-tracker/calls`), Devices (`/call-tracker/devices`),
 Connect Phone (`/call-tracker/connect`, the QR code counsellors scan).
 
-## 4. Scheduler
+## 4. App features that use the CRM's own rules
+
+Each is off until configured; the app hides what a CRM does not offer.
+
+| Feature in the app | Config | Host code |
+|---|---|---|
+| Follow-ups: Today / Pending / Completed, reminders (e.g. 10 min before and at the time) | `follow_ups.*` (model, columns, `pending_where`, `completed_where`, `remind_before_minutes`) | — |
+| Follow-up form (call attended, quick notes, close enquiry, next date) | `follow_ups.form`, `follow_ups.writer` | `Contracts\FollowUpWriter`: save with the CRM's follow-up service; `canClose()` |
+| Enquiry screen (details, follow-ups, calls) and search by ID / name / phone | `lead.detail_fields` (label => attribute or `relation.column`), `lead.search_columns` | — |
+| Assigned today (dashboard) | `assignments.*` (assignment table, columns, `where`, `where_null`) | — |
+| Enquiries: my enquiries in tabs, New enquiry | `enquiries.manager` | `Contracts\EnquiryManager`: the CRM's form, permission, save path and list tabs |
+
+Writers and managers call the host's existing services (not raw inserts), so
+records, logs, notifications and permissions match the CRM's web forms. acsaas:
+`app/CallLogger/AcsaasFollowUpWriter.php`, `app/CallLogger/AcsaasEnquiries.php`.
+
+App API (all under `route_prefix`, Sanctum token + tenant header where used):
+`GET follow-ups`, `GET follow-ups/options`, `POST follow-ups`, `GET leads?q=`,
+`GET leads/{id}`, `GET leads/assigned-today`, `GET enquiries`, `GET enquiries/form`,
+`GET enquiries/lookup`, `POST enquiries`.
+
+## 5. Scheduler
 
 The package schedules its own jobs (the host only needs Laravel's cron,
 `* * * * * php artisan schedule:run`). With tenancy they run once per tenant.
@@ -117,7 +138,7 @@ The package schedules its own jobs (the host only needs Laravel's cron,
 | `call-logger:index-leads` | daily 02:30: phone index used to match calls to leads |
 | `call-logger:purge-recordings` | daily 03:00: recordings older than `retention_months` |
 
-## 5. Check it works
+## 6. Check it works
 
 ```sh
 curl -H "Accept: application/json" [-H "subdomain: kbc"] https://crm.example.com/api/call-tracker/v1/info

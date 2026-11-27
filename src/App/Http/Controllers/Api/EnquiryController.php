@@ -38,11 +38,16 @@ class EnquiryController extends Controller
         return response()->json(['fields' => $manager->createForm($request->user())]);
     }
 
-    /** GET /enquiries/lookup?phone=: the enquiry already in the CRM with this number, if any. */
+    /**
+     * GET /enquiries/lookup?phone=: the enquiry already in the CRM with this number, if any.
+     * Only for users who may create enquiries: it reveals whose number it is.
+     */
     public function lookup(Request $request)
     {
+        $manager = $this->manager();
+        abort_unless($manager->canCreate($request->user()), 403, 'You do not have permission to create enquiries.');
         $data = $request->validate(['phone' => 'required|string|max:20']);
-        return response()->json(['existing' => $this->manager()->lookup($request->user(), $data['phone'])]);
+        return response()->json(['existing' => $manager->lookup($request->user(), $data['phone'])]);
     }
 
     /** POST /enquiries: create (or revisit) with the CRM's rules; the lead to open. */
