@@ -25,7 +25,7 @@ Route::middleware(config('call-logger.connect_page.middleware'))->group(function
 
 // Public: the privacy policy linked from the Google Play listing.
 Route::middleware('web')->get('call-tracker/privacy', fn() => view('call-logger::privacy', [
-    'appName' => config('call-logger.app_name', 'Lefroy Call Tracker'),
+    'appName' => config('call-logger.app_name', 'Call Tracker'),
     'contact' => config('call-logger.privacy_contact'),
     'retentionMonths' => (int) (\Netweb\CallLogger\App\Models\CallLoggerSetting::allSettings()['retention_months'] ?? 0),
 ]))->name('call-logger.privacy');

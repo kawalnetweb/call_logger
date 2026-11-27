@@ -113,7 +113,7 @@ Each is off until configured; the app hides what a CRM does not offer.
 | Feature in the app | Config | Host code |
 |---|---|---|
 | Follow-ups: Today / Pending / Completed, reminders (e.g. 10 min before and at the time) | `follow_ups.*` (model, columns, `pending_where`, `completed_where`, `remind_before_minutes`) | — |
-| Follow-up form (call attended, quick notes, close enquiry, next date) | `follow_ups.form`, `follow_ups.writer` | `Contracts\FollowUpWriter`: save with the CRM's follow-up service; `canClose()` |
+| Follow-up form, drawn from the CRM's description (e.g. acsaas: call attended / close / quick notes; Lefroy: Warm / Cold / Close + mode) | `follow_ups.form.fields` (types, options, `show_if` / `hide_if`, `value_when_hidden`, `closes`: see `FormSchema`) | Optional `Contracts\FollowUpWriter`: `form()` per lead, `create()` with the CRM's follow-up service; default `SimpleFollowUpWriter` is config only |
 | Enquiry screen (details, follow-ups, calls) and search by ID / name / phone | `lead.detail_fields` (label => attribute or `relation.column`), `lead.search_columns` | — |
 | Assigned today (dashboard) | `assignments.*` (assignment table, columns, `where`, `where_null`) | — |
 | Enquiries: my enquiries in tabs, New enquiry | `enquiries.manager` | `Contracts\EnquiryManager`: the CRM's form, permission, save path and list tabs |

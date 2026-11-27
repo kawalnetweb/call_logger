@@ -9,7 +9,7 @@ use Netweb\CallLogger\App\Services\Assignments;
 use Netweb\CallLogger\App\Services\ClickToCall;
 use Netweb\CallLogger\App\Services\FollowUpReminders;
 use Illuminate\Database\Eloquent\Model;
-use Netweb\CallLogger\App\Services\FollowUpInput;
+use Netweb\CallLogger\App\Services\FormSchema;
 use Netweb\CallLogger\App\Services\FollowUps;
 use RuntimeException;
 
@@ -58,8 +58,8 @@ class FollowUpController extends Controller
     }
 
     /**
-     * GET /follow-ups/options?lead_id=…: what the follow-up form offers on this CRM
-     * (follow_ups.form) and whether this lead can still be closed.
+     * GET /follow-ups/options?lead_id=&completes_id=: the CRM's follow-up form for
+     * this lead, as fields (FormSchema) the app draws.
      */
     public function options(Request $request)
     {
@@ -68,59 +68,32 @@ class FollowUpController extends Controller
         if (!$lead) {
             return response()->json(['message' => 'You can only add follow-ups to your own enquiries.'], 403);
         }
-        $form = static::form();
-        return response()->json($form + ['close_enquiry' => $form['close_enquiry'] && FollowUps::writer()->canClose($lead)]);
+        $completes = $this->completes($request, $lead, $request->query('completes_id'));
+        return response()->json(['fields' => array_values(FollowUps::writer()->form($lead, $completes ?: null))]);
     }
 
     /**
-     * POST /follow-ups {lead_id, note, call_attended?, close_enquiry?, due_at?, completes_id?}.
-     * Same rules as the CRM's own form: closing the enquiry needs no call answer
-     * or next date; otherwise the call answer and the next follow-up are required.
-     * completes_id marks the counsellor's pending follow-up it answers as done.
+     * POST /follow-ups {lead_id, completes_id?, ...form fields}: validated against the
+     * CRM's form (FormSchema) and saved by its writer. completes_id marks the
+     * counsellor's pending follow-up it answers as done.
      */
     public function store(Request $request)
     {
         abort_unless(FollowUpReminders::enabled(), 404, 'Follow-ups are not set up on this CRM.');
-        $form = static::form();
-        $data = $request->validate([
-            'lead_id'       => 'required|integer',
-            'close_enquiry' => 'nullable|boolean',
-            'call_attended' => ($form['call_attended'] ? 'required_unless:close_enquiry,1,true' : 'nullable') . '|nullable|boolean',
-            'due_at'        => 'required_unless:close_enquiry,1,true|nullable|date',
-            'note'          => "required|string|min:{$form['note_min']}|max:{$form['note_max']}",
-            'completes_id'  => 'nullable|integer',
-        ], [
-            'due_at.required_unless'        => 'Choose the next follow-up date and time, or close the enquiry.',
-            'call_attended.required_unless' => 'Choose whether the call was attended.',
-        ]);
-        $user = $request->user();
-        $config = config('call-logger.follow_ups');
-        $close = (bool) ($data['close_enquiry'] ?? false);
-        if ($close && !$form['close_enquiry']) {
-            return response()->json(['message' => 'Closing enquiries from the app is not set up on this CRM.'], 422);
-        }
-
-        $lead = $this->ownLead($request, (int) $data['lead_id']);
+        $request->validate(['lead_id' => 'required|integer', 'completes_id' => 'nullable|integer']);
+        $lead = $this->ownLead($request, (int) $request->input('lead_id'));
         if (!$lead) {
             return response()->json(['message' => 'You can only add follow-ups to your own enquiries.'], 403);
         }
-
-        $completes = null;
-        if (!empty($data['completes_id'])) {
-            $completes = FollowUps::pending(FollowUps::forUser($user))->find($data['completes_id']);
-            if (!$completes || (int) $completes->getAttribute($config['lead_column']) !== (int) $lead->getKey()) {
-                return response()->json(['message' => 'That follow-up is already completed or not yours.'], 409);
-            }
+        $completes = $this->completes($request, $lead, $request->input('completes_id'));
+        if ($completes === false) {
+            return response()->json(['message' => 'That follow-up is already completed or not yours.'], 409);
         }
 
-        $input = new FollowUpInput(
-            note: trim($data['note']),
-            due: $close || empty($data['due_at']) ? null : Carbon::parse($data['due_at'])->setTimezone(config('app.timezone')),
-            callAttended: $close || !isset($data['call_attended']) ? null : (bool) $data['call_attended'],
-            closeEnquiry: $close,
-        );
+        $writer = FollowUps::writer();
+        $values = FormSchema::validate($writer->form($lead, $completes), $request->except(['lead_id', 'completes_id']));
         try {
-            $followUp = FollowUps::writer()->create($user, $lead, $input, $completes);
+            $followUp = $writer->create($request->user(), $lead, $values, $completes);
         } catch (RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
@@ -128,17 +101,15 @@ class FollowUpController extends Controller
         return response()->json(['follow_up' => FollowUps::toArray($followUp->refresh(), $lead)], 201);
     }
 
-    /** config follow_ups.form with defaults. */
-    protected static function form(): array
+    /** The user's pending follow-up of this lead with that id; null when none asked, false when not theirs / done. */
+    protected function completes(Request $request, Model $lead, $id): Model|false|null
     {
-        return (config('call-logger.follow_ups.form') ?? []) + [
-            'quick_notes'       => [],
-            'note_min'          => 1,
-            'note_max'          => 1000,
-            'call_attended'     => false,
-            'not_attended_note' => null,
-            'close_enquiry'     => false,
-        ];
+        if (empty($id)) {
+            return null;
+        }
+        $followUp = FollowUps::pending(FollowUps::forUser($request->user()))->find((int) $id);
+        $leadColumn = config('call-logger.follow_ups.lead_column');
+        return $followUp && (int) $followUp->getAttribute($leadColumn) === (int) $lead->getKey() ? $followUp : false;
     }
 
     /** A lead the counsellor may call (any lead for admins), else null. */

@@ -133,18 +133,16 @@ return [
         'writer'                => null,
         'create_defaults'       => [],
         'complete_set'          => [],
-        // Column on the answered follow-up for "call attended" (SimpleFollowUpWriter).
-        'call_attended_column'  => null,
-        // The app's follow-up form, mirroring the CRM's own: quick notes that fill
-        // the note, note length, the "Call attended?" question (not attended fills
-        // not_attended_note), and "Close enquiry?" (only if the writer can close it).
+        // The app's follow-up form, as the CRM's own form: fields the app draws
+        // (types, options, show_if / hide_if rules: see FormSchema). A writer can
+        // change it per lead. columns: field key => column for SimpleFollowUpWriter
+        // (note and due_at map to note_column and due_column).
         'form' => [
-            'quick_notes'       => [],
-            'note_min'          => 1,
-            'note_max'          => 1000,
-            'call_attended'     => false,
-            'not_attended_note' => null,
-            'close_enquiry'     => false,
+            'fields' => [
+                ['key' => 'note', 'label' => 'Note', 'type' => 'textarea', 'required' => true, 'max' => 1000],
+                ['key' => 'due_at', 'label' => 'Next follow-up', 'type' => 'datetime', 'required' => true, 'min' => 'today'],
+            ],
+            'columns' => [],
         ],
     ],
 
