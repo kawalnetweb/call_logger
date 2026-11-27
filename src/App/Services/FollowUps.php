@@ -154,6 +154,59 @@ class FollowUps
             ->map(fn(Model $lead) => static::leadArray($lead));
     }
 
+    /**
+     * The app's enquiry screen: lead.detail_fields with a value, the lead's
+     * follow-ups (anyone's, newest due first) and the calls $user may see.
+     */
+    public static function detail(Model $user, Model $lead): array
+    {
+        $fields = [];
+        foreach (config('call-logger.lead.detail_fields', []) as $label => $path) {
+            $value = rescue(fn() => data_get($lead, $path), null, false);
+            if ($value instanceof \DateTimeInterface) {
+                $value = Carbon::instance($value)->format(str_contains($path, 'created') ? 'd M Y, h:i A' : 'd M Y');
+            }
+            if (is_scalar($value) && trim((string) $value) !== '') {
+                $fields[] = ['label' => $label, 'value' => trim((string) $value)];
+            }
+        }
+
+        $followUps = [];
+        if (FollowUpReminders::enabled()) {
+            $config = config('call-logger.follow_ups');
+            $rows = $config['model']::query()
+                ->where($config['lead_column'], $lead->getKey())
+                ->orderByDesc($config['due_column'])
+                ->orderByDesc((new $config['model'])->getKeyName())
+                ->limit(30)
+                ->get();
+            $pendingIds = static::pending($config['model']::query()->whereKey($rows->modelKeys()))->pluck((new $config['model'])->getKeyName())->flip();
+            $userModel = config('call-logger.user_model');
+            $users = $userModel::query()->whereKey($rows->pluck($config['user_column'])->filter()->unique()->all())->get()->keyBy(fn($u) => $u->getKey());
+            $followUps = $rows->map(fn(Model $f) => static::toArray($f, null, !$pendingIds->has($f->getKey())) + [
+                'by'   => $users->get($f->getAttribute($config['user_column']))?->name,
+                'mine' => (int) $f->getAttribute($config['user_column']) === (int) $user->getKey(),
+            ])->values()->all();
+        }
+
+        $calls = CallVisibility::query($user)
+            ->where('enquiry_id', $lead->getKey())
+            ->with('employee')
+            ->latest('started_at')
+            ->limit(30)
+            ->get()
+            ->map(fn($c) => [
+                'id'            => $c->id,
+                'started_at'    => $c->started_at?->toIso8601String(),
+                'type'          => $c->type,
+                'duration'      => (int) $c->duration,
+                'by'            => $c->employee?->name,
+                'has_recording' => $c->recording_status === 'uploaded' && (bool) $c->recording_path,
+            ])->values()->all();
+
+        return ['lead' => static::leadArray($lead), 'fields' => $fields, 'follow_ups' => $followUps, 'calls' => $calls];
+    }
+
     public static function writer(): FollowUpWriter
     {
         return app(config('call-logger.follow_ups.writer') ?: SimpleFollowUpWriter::class);

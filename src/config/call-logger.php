@@ -173,6 +173,12 @@ return [
         'name_column'     => 'name',
         // Columns the app's lead search matches (the phone is also matched by digits).
         'search_columns'  => ['name'],
+        // The app's enquiry screen: label => attribute, accessor or relation path
+        // ("branch.name"). Empty values are left out.
+        'detail_fields'   => [
+            'Email'         => 'email',
+            'Enquiry date'  => 'created_at',
+        ],
         // Route that shows one lead, linked from call logs. null = no link.
         'show_route'         => null,
         // The lead page takes an encrypted id (encrypt()/decrypt()).

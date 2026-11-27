@@ -37,6 +37,16 @@ class FollowUpController extends Controller
         return response()->json(['leads' => FollowUps::searchLeads($request->user(), trim($data['q']))]);
     }
 
+    /** GET /leads/{id}: one enquiry the counsellor may call (any for admins), with its follow-ups and calls. */
+    public function show(Request $request, $id)
+    {
+        $lead = config('call-logger.lead.model')::query()->find($id);
+        if (!$lead || !ClickToCall::canCall($request->user(), $lead)) {
+            return response()->json(['message' => 'Enquiry not found, or not assigned to you.'], 404);
+        }
+        return response()->json(FollowUps::detail($request->user(), $lead));
+    }
+
     /**
      * POST /follow-ups {lead_id, due_at, note, completes_id?}: a new follow-up for a lead
      * the counsellor may call; completes_id marks their pending follow-up it answers as done.
