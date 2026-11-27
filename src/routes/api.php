@@ -34,6 +34,7 @@ Route::prefix(config('call-logger.route_prefix'))->as('call-logger.api.')->group
         Route::post('follow-ups', [FollowUpController::class, 'store'])->name('follow-ups.store');
         Route::get('follow-ups/options', [FollowUpController::class, 'options'])->name('follow-ups.options');
         Route::get('leads', [FollowUpController::class, 'leads'])->name('leads.search');
+        Route::get('leads/assigned-today', [FollowUpController::class, 'assignedToday'])->name('leads.assigned-today');
         Route::get('leads/{id}', [FollowUpController::class, 'show'])->whereNumber('id')->name('leads.show');
     });
 });

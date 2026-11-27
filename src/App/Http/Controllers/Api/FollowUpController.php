@@ -5,6 +5,7 @@ namespace Netweb\CallLogger\App\Http\Controllers\Api;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Netweb\CallLogger\App\Services\Assignments;
 use Netweb\CallLogger\App\Services\ClickToCall;
 use Netweb\CallLogger\App\Services\FollowUpReminders;
 use Illuminate\Database\Eloquent\Model;
@@ -37,6 +38,13 @@ class FollowUpController extends Controller
         $data = $request->validate(['q' => 'required|string|min:1|max:100']);
 
         return response()->json(['leads' => FollowUps::searchLeads($request->user(), trim($data['q']))]);
+    }
+
+    /** GET /leads/assigned-today: enquiries assigned to the counsellor today (config assignments). */
+    public function assignedToday(Request $request)
+    {
+        abort_unless(Assignments::enabled(), 404, 'Assignments are not set up on this CRM.');
+        return response()->json(Assignments::today($request->user()));
     }
 
     /** GET /leads/{id}: one enquiry the counsellor may call (any for admins), with its follow-ups and calls. */

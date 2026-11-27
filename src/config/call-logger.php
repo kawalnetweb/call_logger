@@ -149,6 +149,20 @@ return [
     ],
 
     /*
+    | "Assigned today" on the app's dashboard: the host's table with one row per
+    | assignment of a lead to a user. Rows of today for the user, where every
+    | `where` column matches and `where_null` columns are empty. model null = off.
+    */
+    'assignments' => [
+        'model'       => null,
+        'lead_column' => 'enquiry_id',
+        'user_column' => 'user_id',
+        'date_column' => 'created_at',
+        'where'       => [],
+        'where_null'  => [],
+    ],
+
+    /*
     | Session key holding the admin's selected branch; call logs are limited
     | to it when set. null = no branch filter.
     */
