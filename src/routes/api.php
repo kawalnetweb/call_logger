@@ -5,6 +5,7 @@ use Netweb\CallLogger\App\Http\Controllers\Api\AuthController;
 use Netweb\CallLogger\App\Http\Controllers\Api\CallController;
 use Netweb\CallLogger\App\Http\Controllers\Api\CallRequestController;
 use Netweb\CallLogger\App\Http\Controllers\Api\DeviceController;
+use Netweb\CallLogger\App\Http\Controllers\Api\FollowUpController;
 
 // Not in the host's `api` group: its throttle is keyed by IP, which every phone
 // on the office connection would share. The package's own limiters are used instead.
@@ -27,5 +28,10 @@ Route::prefix(config('call-logger.route_prefix'))->as('call-logger.api.')->group
         Route::post('push-token', [CallRequestController::class, 'pushToken'])->name('push-token');
         Route::get('call-requests', [CallRequestController::class, 'index'])->name('call-requests.index');
         Route::post('call-requests/{id}/dialed', [CallRequestController::class, 'dialed'])->whereNumber('id')->name('call-requests.dialed');
+
+        // Follow-ups screen
+        Route::get('follow-ups', [FollowUpController::class, 'index'])->name('follow-ups.index');
+        Route::post('follow-ups', [FollowUpController::class, 'store'])->name('follow-ups.store');
+        Route::get('leads', [FollowUpController::class, 'leads'])->name('leads.search');
     });
 });

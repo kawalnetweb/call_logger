@@ -118,6 +118,18 @@ return [
         'remind_before_minutes' => 10,
         'all_day_time'          => '10:00',
         'skip_older_than_hours' => 12,
+        // App's Follow-ups screen. Completed: every completed_where column matches,
+        // else done_column (or completed_at_column) is set; listed newest first by
+        // completed_at_column.
+        'completed_where'       => [],
+        'completed_at_column'   => 'completed_at',
+        // Saving one added in the app: a class implementing
+        // Netweb\CallLogger\Contracts\FollowUpWriter, or null for SimpleFollowUpWriter
+        // (inserts the mapped columns + create_defaults; the answered follow-up gets
+        // done_column = now + complete_set).
+        'writer'                => null,
+        'create_defaults'       => [],
+        'complete_set'          => [],
     ],
 
     /*
@@ -159,6 +171,8 @@ return [
         // Also counts as "assigned" for click-to-call (null = only assigned_column).
         'secondary_assigned_column' => null,
         'name_column'     => 'name',
+        // Columns the app's lead search matches (the phone is also matched by digits).
+        'search_columns'  => ['name'],
         // Route that shows one lead, linked from call logs. null = no link.
         'show_route'         => null,
         // The lead page takes an encrypted id (encrypt()/decrypt()).
