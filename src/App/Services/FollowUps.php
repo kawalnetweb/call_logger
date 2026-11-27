@@ -133,15 +133,19 @@ class FollowUps
         $config = config('call-logger.lead');
         $phone = PhoneNormalizer::normalize((string) $lead->getAttribute($config['phone_column']));
         $dial = strlen($phone['last10']) === 10 ? '+' . $phone['phone'] : '';
-        $shown = $dial === '' || static::phoneVisible()
-            ? $dial
-            : substr($dial, 0, 5) . str_repeat('X', max(0, strlen($dial) - 7)) . substr($dial, -2);
+        $shown = $dial === '' || static::phoneVisible() ? $dial : static::mask($dial);
         return [
             'id'            => $lead->getKey(),
             'name'          => ucwords((string) $lead->getAttribute($config['name_column'])),
             'phone'         => $dial,
             'phone_display' => $shown,
         ];
+    }
+
+    /** +916545252222 -> +9165XXXXXX22 (first 5 and last 2 characters kept). */
+    protected static function mask(string $phone): string
+    {
+        return strlen($phone) <= 7 ? str_repeat('X', strlen($phone)) : substr($phone, 0, 5) . str_repeat('X', strlen($phone) - 7) . substr($phone, -2);
     }
 
     /** lead.phone_visible: null = always; [method, ...args] called on the request's user. */
@@ -217,7 +221,12 @@ class FollowUps
                 $value = Carbon::instance($value)->format(str_contains($path, 'created') ? 'd M Y, h:i A' : 'd M Y');
             }
             if (is_scalar($value) && trim((string) $value) !== '') {
-                $fields[] = ['label' => $label, 'value' => trim((string) $value)];
+                $value = trim((string) $value);
+                // Other numbers of the lead (alternate, WhatsApp, ...) follow lead.phone_visible too.
+                if (in_array($path, (array) config('call-logger.lead.phone_detail_fields', []), true) && !static::phoneVisible()) {
+                    $value = static::mask($value);
+                }
+                $fields[] = ['label' => $label, 'value' => $value];
             }
         }
 

@@ -3,6 +3,7 @@
 namespace Netweb\CallLogger\App\Services;
 
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 /**
  * Forms the app draws from the CRM's description (follow-up form, ...): a list
@@ -18,15 +19,18 @@ use Illuminate\Support\Facades\Validator;
  */
 class FormSchema
 {
-    public static function visible(array $field, array $values, array $fields): bool
+    public static function visible(array $field, array $values, array $fields, int $depth = 0): bool
     {
-        $keys = array_column($fields, 'key');
-        $matches = function (array $conditions) use ($values, $keys, $fields): bool {
+        $byKey = array_column($fields, null, 'key');
+        $matches = function (array $conditions) use ($values, $byKey, $fields, $depth): bool {
             foreach ($conditions as $key => $expected) {
-                if (!in_array($key, $keys, true)) {
-                    continue;
+                if (!isset($byKey[$key])) {
+                    continue; // conditions on fields not in this form are ignored
                 }
-                $value = (string) ($values[$key] ?? static::default($fields, $key) ?? '');
+                // A hidden field counts as what it sends: value_when_hidden, else empty.
+                $value = $depth < 10 && !static::visible($byKey[$key], $values, $fields, $depth + 1)
+                    ? (string) ($byKey[$key]['value_when_hidden'] ?? '')
+                    : static::value($values, $byKey[$key]);
                 if (!in_array($value, array_map('strval', (array) $expected), true)) {
                     return false;
                 }
@@ -39,16 +43,40 @@ class FormSchema
         return empty($field['hide_if']) || !$matches($field['hide_if']);
     }
 
+    /** A field's value as entered (scalars only), or its default when left empty. */
+    protected static function value(array $values, array $field): string
+    {
+        $value = $values[$field['key']] ?? null;
+        $value = is_scalar($value) ? trim((string) $value) : '';
+        return $value === '' ? (string) ($field['default'] ?? '') : $value;
+    }
+
+    /**
+     * Phone / number length in digits: a phone is exactly max (10) unless min is set,
+     * a number 1 to max (20). The app's DynamicForm uses the same rule.
+     */
+    public static function digits(array $field): array
+    {
+        $phone = ($field['type'] ?? '') === 'phone';
+        $max = (int) ($field['max'] ?? ($phone ? 10 : 20));
+        return [(int) ($field['min'] ?? ($phone ? $max : 1)), $max];
+    }
+
     /**
      * Validates $input against $fields and returns the values to save: visible
      * fields as entered, hidden ones as value_when_hidden (or left out).
      */
     public static function validate(array $fields, array $input): array
     {
-        // A field left out takes its default (e.g. "Close enquiry?" = No).
+        // Scalars only (an array would not be a field value); a field left out takes
+        // its default (e.g. "Close enquiry?" = No).
         foreach ($fields as $field) {
-            if (array_key_exists('default', $field) && ($input[$field['key']] ?? '') === '') {
-                $input[$field['key']] = (string) $field['default'];
+            $key = $field['key'];
+            if (isset($input[$key]) && !is_scalar($input[$key])) {
+                $input[$key] = '';
+            }
+            if (array_key_exists('default', $field) && trim((string) ($input[$key] ?? '')) === '') {
+                $input[$key] = (string) $field['default'];
             }
         }
         $rules = [];
@@ -93,17 +121,17 @@ class FormSchema
                 }
                 break;
             case 'number':
-                $rules[] = 'numeric';
-                break;
             case 'phone':
-                $rules[] = 'regex:/^[0-9]{' . ($min ?? 10) . ',' . ($max ?? 10) . '}$/';
+                // min / max: number of digits (FormSchema::digits, the app uses the same).
+                [$minDigits, $maxDigits] = static::digits($field);
+                $rules[] = 'regex:/^[0-9]{' . $minDigits . ',' . $maxDigits . '}$/';
                 break;
             case 'email':
                 $rules[] = 'email';
                 break;
             case 'select':
             case 'radio':
-                $rules[] = 'in:' . implode(',', array_map(fn($o) => (string) $o['value'], $field['options'] ?? []));
+                $rules[] = Rule::in(array_map(fn($o) => (string) $o['value'], $field['options'] ?? []));
                 break;
         }
         if (in_array($type, ['text', 'textarea', 'email'], true)) {

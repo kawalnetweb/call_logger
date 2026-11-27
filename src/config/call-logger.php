@@ -220,6 +220,8 @@ return [
         // method and its arguments, e.g. ['hasPermission', 'enquiries_view_phone'];
         // others see it masked (calling still works).
         'phone_visible'   => null,
+        // detail_fields paths that hold phone numbers, masked by the same rule.
+        'phone_detail_fields' => [],
         // The app's enquiry screen: label => attribute, accessor or relation path
         // ("branch.name"). Empty values are left out.
         'detail_fields'   => [
