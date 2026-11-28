@@ -124,6 +124,9 @@ return [
         // Whose follow-ups: 'user_column' (the follow-up's user) or 'lead' (the
         // enquiry's assigned counsellor, lead.assigned_column); also who is reminded.
         'owner'                 => 'user_column',
+        // One pending follow-up per enquiry: adding one while another is pending
+        // completes it (only its owner can); false = allow several pending.
+        'single_pending'        => true,
         'note_column'           => 'note',
         'remind_before_minutes' => 10,
         'all_day_time'          => '10:00',

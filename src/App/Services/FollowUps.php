@@ -5,6 +5,7 @@ namespace Netweb\CallLogger\App\Services;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Collection;
 use Netweb\CallLogger\Contracts\FollowUpWriter;
 
@@ -44,6 +45,41 @@ class FollowUps
         return ($config['owner'] ?? 'user_column') === 'lead'
             ? $lead?->getAttribute(config('call-logger.lead.assigned_column'))
             : $followUp->getAttribute($config['user_column']);
+    }
+
+    /** The lead's latest pending follow-up (anyone's), or null. */
+    public static function pendingOf(Model $lead): ?Model
+    {
+        $config = config('call-logger.follow_ups');
+        return static::pending($config['model']::query()->where($config['lead_column'], $lead->getKey()))
+            ->orderByDesc($config['due_column'])
+            ->orderByDesc((new $config['model'])->getKeyName())
+            ->first();
+    }
+
+    /**
+     * With follow_ups.single_pending, what adding a follow-up to $lead means for $user:
+     * ['type' => 'add'] (none pending), ['type' => 'complete', 'follow_up' => ...]
+     * (theirs is pending: the new one completes it) or ['type' => 'blocked',
+     * 'message' => ...] (someone else's is pending).
+     */
+    public static function nextAction(Model $user, Model $lead): array
+    {
+        $pending = config('call-logger.follow_ups.single_pending', true) ? static::pendingOf($lead) : null;
+        if (!$pending) {
+            return ['type' => 'add'];
+        }
+        if (static::forUser($user)->whereKey($pending->getKey())->exists()) {
+            return ['type' => 'complete', 'follow_up' => static::toArray($pending, null)];
+        }
+        $owner = config('call-logger.user_model')::query()->find(static::ownerId($pending, $lead));
+        $due = $pending->getAttribute(config('call-logger.follow_ups.due_column'));
+        return [
+            'type'    => 'blocked',
+            'message' => 'A follow-up is pending with ' . ($owner?->name ?? 'another counsellor')
+                . ($due ? ' (due ' . Carbon::parse($due)->format('d M Y, h:i A') . ')' : '')
+                . '. It must be completed first.',
+        ];
     }
 
     public static function pending(Builder $query): Builder
@@ -212,6 +248,18 @@ class FollowUps
      * The app's enquiry screen: lead.detail_fields with a value, the lead's
      * follow-ups (anyone's, newest due first) and the calls $user may see.
      */
+    /** Whether a detail_fields path reads the assigned counsellor (e.g. assignedTo.name). */
+    protected static function isAssigneePath(Model $lead, string $path): bool
+    {
+        $relation = explode('.', $path)[0];
+        if (!str_contains($path, '.') || !method_exists($lead, $relation)) {
+            return false;
+        }
+        $belongsTo = rescue(fn() => $lead->{$relation}(), null, false);
+        return $belongsTo instanceof BelongsTo
+            && $belongsTo->getForeignKeyName() === config('call-logger.lead.assigned_column');
+    }
+
     public static function detail(Model $user, Model $lead): array
     {
         $fields = [];
@@ -226,7 +274,9 @@ class FollowUps
                 if (in_array($path, (array) config('call-logger.lead.phone_detail_fields', []), true) && !static::phoneVisible()) {
                     $value = static::mask($value);
                 }
-                $fields[] = ['label' => $label, 'value' => $value];
+                $fields[] = ['label' => $label, 'value' => $value]
+                    // The counsellor field: the app puts Assign / Reassign on it.
+                    + (static::isAssigneePath($lead, $path) ? ['assignee' => true] : []);
             }
         }
 
@@ -266,7 +316,8 @@ class FollowUps
                 'has_recording' => $c->recording_status === 'uploaded' && (bool) $c->recording_path,
             ])->values()->all();
 
-        return ['lead' => static::leadArray($lead), 'fields' => $fields, 'follow_ups' => $followUps, 'calls' => $calls];
+        return ['lead' => static::leadArray($lead), 'fields' => $fields, 'follow_ups' => $followUps, 'calls' => $calls]
+            + (FollowUpReminders::enabled() ? ['follow_up_action' => static::nextAction($user, $lead)] : []);
     }
 
     public static function writer(): FollowUpWriter

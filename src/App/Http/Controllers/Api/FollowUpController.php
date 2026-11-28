@@ -71,7 +71,14 @@ class FollowUpController extends Controller
             return response()->json(['message' => 'You can only add follow-ups to your own enquiries.'], 403);
         }
         $completes = $this->completes($request, $lead, $request->query('completes_id'));
-        return response()->json(['fields' => array_values(FollowUps::writer()->form($lead, $completes ?: null))]);
+        if ($completes === null && ($blocked = $this->singlePending($request, $lead, $completes))) {
+            return $blocked;
+        }
+        return response()->json([
+            'fields'    => array_values(FollowUps::writer()->form($lead, $completes ?: null)),
+            // The pending follow-up this one completes (single_pending), for the app to show.
+            'completes' => $completes ? FollowUps::toArray($completes, null) : null,
+        ]);
     }
 
     /**
@@ -91,6 +98,9 @@ class FollowUpController extends Controller
         if ($completes === false) {
             return response()->json(['message' => 'That follow-up is already completed or not yours.'], 409);
         }
+        if ($completes === null && ($blocked = $this->singlePending($request, $lead, $completes))) {
+            return $blocked;
+        }
 
         $writer = FollowUps::writer();
         $values = FormSchema::validate($writer->form($lead, $completes), $request->except(['lead_id', 'completes_id']));
@@ -101,6 +111,22 @@ class FollowUpController extends Controller
         }
 
         return response()->json(['follow_up' => FollowUps::toArray($followUp->refresh(), $lead)], 201);
+    }
+
+    /**
+     * single_pending: with a follow-up pending on the lead, a new one completes it
+     * ($completes is set to it) when it is the user's; otherwise the 409 to return.
+     */
+    protected function singlePending(Request $request, Model $lead, &$completes)
+    {
+        $action = FollowUps::nextAction($request->user(), $lead);
+        if ($action['type'] === 'blocked') {
+            return response()->json(['message' => $action['message']], 409);
+        }
+        if ($action['type'] === 'complete') {
+            $completes = FollowUps::pendingOf($lead);
+        }
+        return null;
     }
 
     /** The user's pending follow-up of this lead with that id; null when none asked, false when not theirs / done. */
