@@ -45,5 +45,7 @@ Route::prefix(config('call-logger.route_prefix'))->as('call-logger.api.')->group
         Route::get('leads/{id}', [FollowUpController::class, 'show'])->whereNumber('id')->name('leads.show');
         Route::get('leads/{id}/assignment', [EnquiryController::class, 'assignment'])->whereNumber('id')->name('leads.assignment');
         Route::post('leads/{id}/assignment', [EnquiryController::class, 'assign'])->whereNumber('id')->name('leads.assign');
+        Route::get('leads/{id}/register', [EnquiryController::class, 'registerForm'])->whereNumber('id')->name('leads.register-form');
+        Route::post('leads/{id}/register', [EnquiryController::class, 'register'])->whereNumber('id')->name('leads.register');
     });
 });

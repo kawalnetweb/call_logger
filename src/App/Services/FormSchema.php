@@ -8,13 +8,16 @@ use Illuminate\Validation\Rule;
 /**
  * Forms the app draws from the CRM's description (follow-up form, ...): a list
  * of fields, each
- *   key, label, type (text|textarea|email|phone|number|select|radio|date|datetime),
+ *   key, label, type (text|textarea|email|phone|number|select|multiselect|radio|date|datetime),
  *   required, min/max (length; for date/datetime 'today' = not in the past),
  *   options [[value, label, closes?]] (closes: the choice closes the enquiry; the
  *   app warns), suggestions [text] (textarea quick notes), default,
  *   show_if [key => value|[values]] (shown when all match),
  *   hide_if [key => value|[values]] (hidden when all match),
- *   value_when_hidden (sent instead when hidden, e.g. a fixed note).
+ *   value_when_hidden (sent instead when hidden, e.g. a fixed note),
+ *   section (heading shown above the field when it changes), readonly,
+ *   depends_on (key of a select): only options whose `for` is its value are offered,
+ *   multiselect: a list of option values (default too); no conditions on it.
  * Conditions on keys not in the form are ignored. The app applies the same rules.
  */
 class FormSchema
@@ -72,6 +75,10 @@ class FormSchema
         // its default (e.g. "Close enquiry?" = No).
         foreach ($fields as $field) {
             $key = $field['key'];
+            if (($field['type'] ?? '') === 'multiselect') {
+                $input[$key] = array_values(array_filter((array) ($input[$key] ?? $field['default'] ?? []), 'is_scalar'));
+                continue;
+            }
             if (isset($input[$key]) && !is_scalar($input[$key])) {
                 $input[$key] = '';
             }
@@ -87,7 +94,9 @@ class FormSchema
             if (!static::visible($field, $input, $fields)) {
                 continue;
             }
-            $rules[$key] = static::rules($field);
+            $fieldRules = static::rules($field);
+            // multiselect returns rules for the list and each item.
+            $rules += isset($fieldRules[$key]) ? $fieldRules : [$key => $fieldRules];
         }
         $valid = Validator::make($input, $rules, [], $names)->validate();
 
@@ -133,6 +142,9 @@ class FormSchema
             case 'radio':
                 $rules[] = Rule::in(array_map(fn($o) => (string) $o['value'], $field['options'] ?? []));
                 break;
+            case 'multiselect':
+                $rules[] = 'array';
+                return [$field['key'] => $rules, $field['key'] . '.*' => [Rule::in(array_map(fn($o) => (string) $o['value'], $field['options'] ?? []))]];
         }
         if (in_array($type, ['text', 'textarea', 'email'], true)) {
             $rules[] = 'string';

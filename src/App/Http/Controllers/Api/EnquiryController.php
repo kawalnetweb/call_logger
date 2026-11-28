@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Netweb\CallLogger\App\Services\ClickToCall;
 use Netweb\CallLogger\Contracts\EnquiryAssigner;
 use Netweb\CallLogger\Contracts\EnquiryManager;
+use Netweb\CallLogger\Contracts\EnquiryRegistrar;
 use RuntimeException;
 
 /**
@@ -88,6 +89,47 @@ class EnquiryController extends Controller
             return response()->json(['message' => $e->getMessage()], 422);
         }
         return response()->json(['assignment' => $assigner->assignment($request->user(), $lead->fresh())]);
+    }
+
+    /** GET /leads/{id}/register: the CRM's register form (may mark the visit as being attended). */
+    public function registerForm(Request $request, $id)
+    {
+        [$registrar, $lead] = $this->registrable($request, $id);
+        try {
+            return response()->json(['fields' => array_values($registrar->registerForm($request->user(), $lead))]);
+        } catch (RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+    }
+
+    /** POST /leads/{id}/register {form fields}: registers it with the CRM's rules and code. */
+    public function register(Request $request, $id)
+    {
+        [$registrar, $lead] = $this->registrable($request, $id);
+        try {
+            $registrar->register($request->user(), $lead, $request->except(['_token']));
+        } catch (RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+        return response()->json(['lead' => FollowUps::leadArray($lead->fresh())]);
+    }
+
+    /** The host's EnquiryRegistrar (config enquiries.registrar), or null. */
+    public static function registrar(): ?EnquiryRegistrar
+    {
+        $class = config('call-logger.enquiries.registrar');
+        $registrar = $class && class_exists($class) ? app($class) : null;
+        return $registrar instanceof EnquiryRegistrar ? $registrar : null;
+    }
+
+    /** [registrar, lead] when the user may open and register the lead; 404 / 403 otherwise. */
+    protected function registrable(Request $request, $id): array
+    {
+        $registrar = static::registrar();
+        $lead = config('call-logger.lead.model')::query()->find($id);
+        abort_unless($registrar && $lead && static::canOpen($request->user(), $lead), 404, 'Enquiry not found.');
+        abort_unless($registrar->registration($request->user(), $lead), 403, 'This enquiry can not be registered by you now.');
+        return [$registrar, $lead];
     }
 
     /** The host's EnquiryAssigner (the enquiries manager, when it assigns), or null. */

@@ -56,7 +56,11 @@ class FollowUpController extends Controller
         }
         // Assign / Reassign button, when the CRM allows it for this user.
         $assignment = EnquiryController::assigner()?->assignment($request->user(), $lead);
-        return response()->json(FollowUps::detail($request->user(), $lead) + ['assignment' => $assignment]);
+        return response()->json(FollowUps::detail($request->user(), $lead) + [
+            'assignment'   => $assignment,
+            // Register button, when the CRM allows it for this user.
+            'registration' => EnquiryController::registrar()?->registration($request->user(), $lead),
+        ]);
     }
 
     /**

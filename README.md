@@ -117,6 +117,8 @@ Each is off until configured; the app hides what a CRM does not offer.
 | Enquiry screen (details, follow-ups, calls) and search by ID / name / phone | `lead.detail_fields` (label => attribute or `relation.column`), `lead.search_columns` | — |
 | Assigned today (dashboard) | `assignments.*` (assignment table, columns, `where`, `where_null`) | — |
 | Enquiries: my enquiries in tabs, New enquiry | `enquiries.manager` | `Contracts\EnquiryManager`: the CRM's form, permission, save path and list tabs |
+| Assign / Reassign an enquiry | `enquiries.manager` | Optional `Contracts\EnquiryAssigner` on the manager: who may, to whom, the CRM's assign code |
+| Register an enquiry | `enquiries.registrar` | `Contracts\EnquiryRegistrar`: the register form (FormSchema: `section`, `depends_on`, `multiselect`, `readonly`), the CRM's rules and save code |
 
 Writers and managers call the host's existing services (not raw inserts), so
 records, logs, notifications and permissions match the CRM's web forms. acsaas:

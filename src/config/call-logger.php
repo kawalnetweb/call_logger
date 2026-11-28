@@ -162,6 +162,8 @@ return [
     | and code. null = the app hides it.
     */
     'enquiries' => [
+        // Contracts\EnquiryRegistrar: Register from the app (null = not offered).
+        'registrar' => null,
         'manager' => null,
     ],
 
