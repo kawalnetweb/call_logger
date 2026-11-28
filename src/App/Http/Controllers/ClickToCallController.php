@@ -1,9 +1,9 @@
 <?php
 
-namespace Netweb\CallLogger\App\Http\Controllers;
+namespace Lefroy\CallLogger\App\Http\Controllers;
 
 use Illuminate\Routing\Controller;
-use Netweb\CallLogger\App\Services\ClickToCall;
+use Lefroy\CallLogger\App\Services\ClickToCall;
 use RuntimeException;
 
 /** POST from the CRM's "Call" button: rings the user's own phone for that lead. */

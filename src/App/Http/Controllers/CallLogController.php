@@ -1,13 +1,13 @@
 <?php
 
-namespace Netweb\CallLogger\App\Http\Controllers;
+namespace Lefroy\CallLogger\App\Http\Controllers;
 
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Netweb\CallLogger\App\Services\CallVisibility;
-use Netweb\CallLogger\App\Services\ClientAccess;
-use Netweb\CallLogger\App\Services\RecordingStorage;
+use Lefroy\CallLogger\App\Services\CallVisibility;
+use Lefroy\CallLogger\App\Services\ClientAccess;
+use Lefroy\CallLogger\App\Services\RecordingStorage;
 
 /**
  * Call logs list and recording playback in the CRM panel.

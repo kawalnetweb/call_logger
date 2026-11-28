@@ -1,13 +1,13 @@
 <?php
 
-namespace Netweb\CallLogger\App\Services;
+namespace Lefroy\CallLogger\App\Services;
 
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Collection;
-use Netweb\CallLogger\Contracts\FollowUpWriter;
+use Lefroy\CallLogger\Contracts\FollowUpWriter;
 
 /**
  * The app's Follow-ups screen: the user's own follow-ups from the host's table

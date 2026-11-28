@@ -1,5 +1,5 @@
 {
-    "name": "netweb/call-logger",
+    "name": "lefroy/call-logger",
     "description": "Call tracking for the Call Tracker Android app: call logs, recordings, click-to-call and follow-up reminders, for single- or multi-database (per subdomain) Laravel CRMs",
     "type": "library",
     "license": "MIT",
@@ -15,13 +15,13 @@
     },
     "autoload": {
         "psr-4": {
-            "Netweb\\CallLogger\\": "src/"
+            "Lefroy\\CallLogger\\": "src/"
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "Netweb\\CallLogger\\CallLoggerProvider"
+                "Lefroy\\CallLogger\\CallLoggerProvider"
             ]
         }
     }

@@ -1,6 +1,6 @@
 <?php
 
-namespace Netweb\CallLogger;
+namespace Lefroy\CallLogger;
 
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
@@ -9,16 +9,16 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
-use Netweb\CallLogger\App\Console\FollowUpRemindersCommand;
-use Netweb\CallLogger\App\Console\IndexLeadsCommand;
-use Netweb\CallLogger\App\Console\MigrateCommand;
-use Netweb\CallLogger\App\Console\PurgeRecordingsCommand;
-use Netweb\CallLogger\App\Http\Middleware\CallLoggerAuth;
-use Netweb\CallLogger\App\Models\CallLog;
-use Netweb\CallLogger\App\Services\CallVisibility;
-use Netweb\CallLogger\App\Services\ClientAccess;
-use Netweb\CallLogger\App\Services\FollowUpReminders;
-use Netweb\CallLogger\App\Services\LeadPhoneIndex;
+use Lefroy\CallLogger\App\Console\FollowUpRemindersCommand;
+use Lefroy\CallLogger\App\Console\IndexLeadsCommand;
+use Lefroy\CallLogger\App\Console\MigrateCommand;
+use Lefroy\CallLogger\App\Console\PurgeRecordingsCommand;
+use Lefroy\CallLogger\App\Http\Middleware\CallLoggerAuth;
+use Lefroy\CallLogger\App\Models\CallLog;
+use Lefroy\CallLogger\App\Services\CallVisibility;
+use Lefroy\CallLogger\App\Services\ClientAccess;
+use Lefroy\CallLogger\App\Services\FollowUpReminders;
+use Lefroy\CallLogger\App\Services\LeadPhoneIndex;
 
 class CallLoggerProvider extends ServiceProvider
 {

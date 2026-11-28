@@ -1,13 +1,13 @@
 <?php
 
-namespace Netweb\CallLogger\App\Http\Middleware;
+namespace Lefroy\CallLogger\App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
 use Laravel\Sanctum\Sanctum;
-use Netweb\CallLogger\App\Models\CallDevice;
-use Netweb\CallLogger\App\Models\CallLoggerSetting;
-use Netweb\CallLogger\App\Services\ClientAccess;
+use Lefroy\CallLogger\App\Models\CallDevice;
+use Lefroy\CallLogger\App\Models\CallLoggerSetting;
+use Lefroy\CallLogger\App\Services\ClientAccess;
 
 /**
  * Runs after auth:sanctum. Accepts only Call Logger tokens of the configured

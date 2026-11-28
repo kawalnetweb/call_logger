@@ -1,12 +1,12 @@
 <?php
 
-namespace Netweb\CallLogger\App\Console;
+namespace Lefroy\CallLogger\App\Console;
 
 use Illuminate\Console\Command;
-use Netweb\CallLogger\App\Models\CallLog;
-use Netweb\CallLogger\App\Models\CallLoggerSetting;
-use Netweb\CallLogger\App\Services\RecordingStorage;
-use Netweb\CallLogger\App\Services\Tenancy;
+use Lefroy\CallLogger\App\Models\CallLog;
+use Lefroy\CallLogger\App\Models\CallLoggerSetting;
+use Lefroy\CallLogger\App\Services\RecordingStorage;
+use Lefroy\CallLogger\App\Services\Tenancy;
 
 /**
  * Plan C10: delete recordings older than the retention period (setting

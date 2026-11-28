@@ -1,9 +1,9 @@
 <?php
 
-namespace Netweb\CallLogger\App\Services;
+namespace Lefroy\CallLogger\App\Services;
 
 use Illuminate\Support\Facades\Log;
-use Netweb\CallLogger\Contracts\TenantResolver;
+use Lefroy\CallLogger\Contracts\TenantResolver;
 
 /**
  * One database (resolver null) or one database per tenant (config

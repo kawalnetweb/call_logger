@@ -1,14 +1,14 @@
 <?php
 
-namespace Netweb\CallLogger\App\Http\Controllers\Api;
+namespace Lefroy\CallLogger\App\Http\Controllers\Api;
 
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Netweb\CallLogger\App\Models\CallDevice;
-use Netweb\CallLogger\App\Services\ClientAccess;
-use Netweb\CallLogger\App\Services\ClientScope;
+use Lefroy\CallLogger\App\Models\CallDevice;
+use Lefroy\CallLogger\App\Services\ClientAccess;
+use Lefroy\CallLogger\App\Services\ClientScope;
 
 class AuthController extends Controller
 {

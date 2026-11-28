@@ -1,10 +1,10 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Netweb\CallLogger\App\Http\Controllers\CallLogController;
-use Netweb\CallLogger\App\Http\Controllers\ClickToCallController;
-use Netweb\CallLogger\App\Http\Controllers\ConnectController;
-use Netweb\CallLogger\App\Http\Controllers\DeviceListController;
+use Lefroy\CallLogger\App\Http\Controllers\CallLogController;
+use Lefroy\CallLogger\App\Http\Controllers\ClickToCallController;
+use Lefroy\CallLogger\App\Http\Controllers\ConnectController;
+use Lefroy\CallLogger\App\Http\Controllers\DeviceListController;
 
 Route::middleware(config('call-logger.connect_page.middleware'))->group(function () {
     Route::get(config('call-logger.connect_page.path'), [ConnectController::class, 'show'])
@@ -27,5 +27,5 @@ Route::middleware(config('call-logger.connect_page.middleware'))->group(function
 Route::middleware('web')->get('call-tracker/privacy', fn() => view('call-logger::privacy', [
     'appName' => config('call-logger.app_name', 'Call Tracker'),
     'contact' => config('call-logger.privacy_contact'),
-    'retentionMonths' => (int) (\Netweb\CallLogger\App\Models\CallLoggerSetting::allSettings()['retention_months'] ?? 0),
+    'retentionMonths' => (int) (\Lefroy\CallLogger\App\Models\CallLoggerSetting::allSettings()['retention_months'] ?? 0),
 ]))->name('call-logger.privacy');

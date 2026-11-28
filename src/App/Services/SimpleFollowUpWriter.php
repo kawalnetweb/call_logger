@@ -1,11 +1,11 @@
 <?php
 
-namespace Netweb\CallLogger\App\Services;
+namespace Lefroy\CallLogger\App\Services;
 
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
-use Netweb\CallLogger\Contracts\FollowUpWriter;
+use Lefroy\CallLogger\Contracts\FollowUpWriter;
 
 /**
  * Default writer, config only: the form is follow_ups.form.fields; saving

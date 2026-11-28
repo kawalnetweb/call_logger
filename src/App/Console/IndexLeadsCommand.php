@@ -1,10 +1,10 @@
 <?php
 
-namespace Netweb\CallLogger\App\Console;
+namespace Lefroy\CallLogger\App\Console;
 
 use Illuminate\Console\Command;
-use Netweb\CallLogger\App\Services\LeadPhoneIndex;
-use Netweb\CallLogger\App\Services\Tenancy;
+use Lefroy\CallLogger\App\Services\LeadPhoneIndex;
+use Lefroy\CallLogger\App\Services\Tenancy;
 
 class IndexLeadsCommand extends Command
 {

@@ -1,10 +1,10 @@
 <?php
 
-namespace Netweb\CallLogger\App\Models;
+namespace Lefroy\CallLogger\App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
-use Netweb\CallLogger\App\Services\Tenancy;
+use Lefroy\CallLogger\App\Services\Tenancy;
 
 class CallLoggerSetting extends Model
 {

@@ -1,11 +1,11 @@
 <?php
 
-namespace Netweb\CallLogger\App\Http\Controllers\Api;
+namespace Lefroy\CallLogger\App\Http\Controllers\Api;
 
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Netweb\CallLogger\App\Models\CallRequest;
-use Netweb\CallLogger\App\Services\ClientScope;
+use Lefroy\CallLogger\App\Models\CallRequest;
+use Lefroy\CallLogger\App\Services\ClientScope;
 
 /**
  * Click-to-call, app side: the phone registers where pushes go, lists requests

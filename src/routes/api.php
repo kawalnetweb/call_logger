@@ -1,12 +1,12 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Netweb\CallLogger\App\Http\Controllers\Api\AuthController;
-use Netweb\CallLogger\App\Http\Controllers\Api\CallController;
-use Netweb\CallLogger\App\Http\Controllers\Api\CallRequestController;
-use Netweb\CallLogger\App\Http\Controllers\Api\DeviceController;
-use Netweb\CallLogger\App\Http\Controllers\Api\EnquiryController;
-use Netweb\CallLogger\App\Http\Controllers\Api\FollowUpController;
+use Lefroy\CallLogger\App\Http\Controllers\Api\AuthController;
+use Lefroy\CallLogger\App\Http\Controllers\Api\CallController;
+use Lefroy\CallLogger\App\Http\Controllers\Api\CallRequestController;
+use Lefroy\CallLogger\App\Http\Controllers\Api\DeviceController;
+use Lefroy\CallLogger\App\Http\Controllers\Api\EnquiryController;
+use Lefroy\CallLogger\App\Http\Controllers\Api\FollowUpController;
 
 // Not in the host's `api` group: its throttle is keyed by IP, which every phone
 // on the office connection would share. The package's own limiters are used instead.

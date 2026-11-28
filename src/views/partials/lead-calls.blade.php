@@ -6,7 +6,7 @@
     ])
 --}}
 @php
-    use Netweb\CallLogger\App\Services\CallFormat;
+    use Lefroy\CallLogger\App\Services\CallFormat;
     $answered = $calls->where('duration', '>', 0);
 @endphp
 <div class="call-logger-lead-calls">

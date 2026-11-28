@@ -1,13 +1,13 @@
 <?php
 
-namespace Netweb\CallLogger\App\Http\Controllers;
+namespace Lefroy\CallLogger\App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Netweb\CallLogger\App\Models\CallDevice;
-use Netweb\CallLogger\App\Services\CallVisibility;
-use Netweb\CallLogger\App\Services\ClientAccess;
-use Netweb\CallLogger\App\Services\ClientScope;
+use Lefroy\CallLogger\App\Models\CallDevice;
+use Lefroy\CallLogger\App\Services\CallVisibility;
+use Lefroy\CallLogger\App\Services\ClientAccess;
+use Lefroy\CallLogger\App\Services\ClientScope;
 
 /**
  * Devices screen (plan C8): every phone of the admin's client, how it records,

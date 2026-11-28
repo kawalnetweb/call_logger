@@ -1,12 +1,12 @@
 <?php
 
-namespace Netweb\CallLogger\App\Http\Controllers\Api;
+namespace Lefroy\CallLogger\App\Http\Controllers\Api;
 
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Netweb\CallLogger\App\Models\CallLoggerSetting;
-use Netweb\CallLogger\App\Services\SetupLink;
+use Lefroy\CallLogger\App\Models\CallLoggerSetting;
+use Lefroy\CallLogger\App\Services\SetupLink;
 
 class DeviceController extends Controller
 {

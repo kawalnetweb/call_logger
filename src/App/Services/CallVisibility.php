@@ -1,8 +1,8 @@
 <?php
 
-namespace Netweb\CallLogger\App\Services;
+namespace Lefroy\CallLogger\App\Services;
 
-use Netweb\CallLogger\App\Models\CallLog;
+use Lefroy\CallLogger\App\Models\CallLog;
 
 /**
  * Which calls a CRM user may see (plan C11). Admins see every call of their

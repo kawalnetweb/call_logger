@@ -1,6 +1,6 @@
 <?php
 
-namespace Netweb\CallLogger\App\Services;
+namespace Lefroy\CallLogger\App\Services;
 
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;

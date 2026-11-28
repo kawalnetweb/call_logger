@@ -1,10 +1,10 @@
 <?php
 
-namespace Netweb\CallLogger\App\Console;
+namespace Lefroy\CallLogger\App\Console;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
-use Netweb\CallLogger\App\Services\Tenancy;
+use Lefroy\CallLogger\App\Services\Tenancy;
 
 /**
  * Runs the package's migrations in every tenant database (config

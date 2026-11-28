@@ -1,6 +1,6 @@
 <?php
 
-namespace Netweb\CallLogger\App\Services;
+namespace Lefroy\CallLogger\App\Services;
 
 /**
  * Whether a user's client has call tracking: the host's module check is called

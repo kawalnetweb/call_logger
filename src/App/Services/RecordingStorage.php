@@ -1,11 +1,11 @@
 <?php
 
-namespace Netweb\CallLogger\App\Services;
+namespace Lefroy\CallLogger\App\Services;
 
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Netweb\CallLogger\App\Models\CallLog;
+use Lefroy\CallLogger\App\Models\CallLog;
 
 class RecordingStorage
 {

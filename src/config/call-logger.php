@@ -19,7 +19,7 @@ return [
 
     /*
     | One database per tenant (e.g. chosen by subdomain). resolver: a class
-    | implementing Netweb\CallLogger\Contracts\TenantResolver; scheduled jobs
+    | implementing Lefroy\CallLogger\Contracts\TenantResolver; scheduled jobs
     | and call-logger:migrate visit every tenant through it, and caches and
     | recordings are kept apart per tenant. request_header: header the app must
     | send so the host's middleware picks the tenant (put in the setup QR code).
@@ -139,7 +139,7 @@ return [
         'completed_where'       => [],
         'completed_at_column'   => 'completed_at',
         // Saving one added in the app: a class implementing
-        // Netweb\CallLogger\Contracts\FollowUpWriter, or null for SimpleFollowUpWriter
+        // Lefroy\CallLogger\Contracts\FollowUpWriter, or null for SimpleFollowUpWriter
         // (inserts the mapped columns + create_defaults; the answered follow-up gets
         // done_column = now + complete_set).
         'writer'                => null,
@@ -160,7 +160,7 @@ return [
 
     /*
     | The app's Enquiries section (list in tabs, create): a class implementing
-    | Netweb\CallLogger\Contracts\EnquiryManager that uses the CRM's own rules
+    | Lefroy\CallLogger\Contracts\EnquiryManager that uses the CRM's own rules
     | and code. null = the app hides it.
     */
     'enquiries' => [

@@ -1,10 +1,10 @@
 <?php
 
-namespace Netweb\CallLogger\App\Console;
+namespace Lefroy\CallLogger\App\Console;
 
 use Illuminate\Console\Command;
-use Netweb\CallLogger\App\Services\FollowUpReminders;
-use Netweb\CallLogger\App\Services\Tenancy;
+use Lefroy\CallLogger\App\Services\FollowUpReminders;
+use Lefroy\CallLogger\App\Services\Tenancy;
 
 /** Pushes due follow-up reminders to phones (runs every minute; see FollowUpReminders). */
 class FollowUpRemindersCommand extends Command

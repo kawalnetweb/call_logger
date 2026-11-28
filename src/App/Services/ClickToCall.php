@@ -1,12 +1,12 @@
 <?php
 
-namespace Netweb\CallLogger\App\Services;
+namespace Lefroy\CallLogger\App\Services;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
-use Netweb\CallLogger\App\Models\CallDevice;
-use Netweb\CallLogger\App\Models\CallLog;
-use Netweb\CallLogger\App\Models\CallRequest;
+use Lefroy\CallLogger\App\Models\CallDevice;
+use Lefroy\CallLogger\App\Models\CallLog;
+use Lefroy\CallLogger\App\Models\CallRequest;
 use RuntimeException;
 
 /**

@@ -1,6 +1,6 @@
 <?php
 
-namespace Netweb\CallLogger\Contracts;
+namespace Lefroy\CallLogger\Contracts;
 
 use Illuminate\Database\Eloquent\Model;
 
@@ -14,7 +14,7 @@ interface FollowUpWriter
 {
     /**
      * The form for adding a follow-up to $lead (completing $completes, if given),
-     * as described in Netweb\CallLogger\App\Services\FormSchema.
+     * as described in Lefroy\CallLogger\App\Services\FormSchema.
      */
     public function form(Model $lead, ?Model $completes): array;
 

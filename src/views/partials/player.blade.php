@@ -8,7 +8,7 @@
     <i class="fa-solid fa-play"></i>
     <span>Play</span>
     @if($call->recording_duration)
-        <span class="clc-play-len">{{ \Netweb\CallLogger\App\Services\CallFormat::duration($call->recording_duration) }}</span>
+        <span class="clc-play-len">{{ \Lefroy\CallLogger\App\Services\CallFormat::duration($call->recording_duration) }}</span>
     @endif
 </button>
 {{-- Recorded by the app itself (phone's dialer cannot record): the other caller may be quieter. --}}

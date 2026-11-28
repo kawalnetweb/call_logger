@@ -1,4 +1,4 @@
-# netweb/call-logger
+# lefroy/call-logger
 
 Laravel side of the **Call Tracker** Android app. Counsellors log in on their
 phone; the app uploads every call (and its recording) and the CRM links it to
@@ -18,7 +18,7 @@ database per client chosen by subdomain. Requires Laravel 11+, PHP 8.2+, Sanctum
 ```
 
 ```sh
-composer require "netweb/call-logger:*@dev"
+composer require "lefroy/call-logger:*@dev"
 php artisan vendor:publish --tag=call-logger-config   # config/call-logger.php
 ```
 
@@ -63,7 +63,7 @@ Run `php artisan migrate` as usual.
 'client_column'   => null,
 ```
 
-The resolver implements `Netweb\CallLogger\Contracts\TenantResolver` with the
+The resolver implements `Lefroy\CallLogger\Contracts\TenantResolver` with the
 host's own helpers:
 
 ```php
@@ -99,8 +99,8 @@ php artisan call-logger:migrate --tenant=kbc  # one tenant
 
 ```php
 // Sidebar menu array (name/url/icon/image/active/permission/submenu format)
-...(class_exists(\Netweb\CallLogger\App\Services\HostMenu::class)
-    ? \Netweb\CallLogger\App\Services\HostMenu::client() : []),
+...(class_exists(\Lefroy\CallLogger\App\Services\HostMenu::class)
+    ? \Lefroy\CallLogger\App\Services\HostMenu::client() : []),
 ```
 
 Pages: Call Logs (`/call-tracker/calls`), Devices (`/call-tracker/devices`),

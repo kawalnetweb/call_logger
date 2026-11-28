@@ -1,7 +1,7 @@
 @extends($layout)
 @section('title', 'Devices')
 @php
-    use Netweb\CallLogger\App\Services\CallFormat;
+    use Lefroy\CallLogger\App\Services\CallFormat;
     $breadcrumb = config('call-logger.connect_page.breadcrumb_component');
     $stale = now()->subDay();
     $counts = [

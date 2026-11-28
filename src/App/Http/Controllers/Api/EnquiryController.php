@@ -1,15 +1,15 @@
 <?php
 
-namespace Netweb\CallLogger\App\Http\Controllers\Api;
+namespace Lefroy\CallLogger\App\Http\Controllers\Api;
 
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Netweb\CallLogger\App\Services\FollowUps;
+use Lefroy\CallLogger\App\Services\FollowUps;
 use Illuminate\Database\Eloquent\Model;
-use Netweb\CallLogger\App\Services\ClickToCall;
-use Netweb\CallLogger\Contracts\EnquiryAssigner;
-use Netweb\CallLogger\Contracts\EnquiryManager;
-use Netweb\CallLogger\Contracts\EnquiryRegistrar;
+use Lefroy\CallLogger\App\Services\ClickToCall;
+use Lefroy\CallLogger\Contracts\EnquiryAssigner;
+use Lefroy\CallLogger\Contracts\EnquiryManager;
+use Lefroy\CallLogger\Contracts\EnquiryRegistrar;
 use RuntimeException;
 
 /**

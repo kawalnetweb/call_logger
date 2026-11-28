@@ -1,6 +1,6 @@
 <?php
 
-namespace Netweb\CallLogger\Contracts;
+namespace Lefroy\CallLogger\Contracts;
 
 /**
  * For hosts with one database per client (e.g. chosen by subdomain). The host

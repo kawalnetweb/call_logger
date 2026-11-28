@@ -1,8 +1,8 @@
 @extends($layout)
 @section('title', 'Call Logs')
 @php
-    use Netweb\CallLogger\App\Services\CallFormat;
-    use Netweb\CallLogger\App\Services\CallVisibility;
+    use Lefroy\CallLogger\App\Services\CallFormat;
+    use Lefroy\CallLogger\App\Services\CallVisibility;
 
     $breadcrumb = config('call-logger.connect_page.breadcrumb_component');
     $contentClass = config('call-logger.connect_page.content_class');

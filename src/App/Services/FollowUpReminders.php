@@ -1,11 +1,11 @@
 <?php
 
-namespace Netweb\CallLogger\App\Services;
+namespace Lefroy\CallLogger\App\Services;
 
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
-use Netweb\CallLogger\App\Models\FollowUpReminder;
+use Lefroy\CallLogger\App\Models\FollowUpReminder;
 use RuntimeException;
 
 /**

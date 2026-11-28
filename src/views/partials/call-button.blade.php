@@ -6,7 +6,7 @@
 --}}
 @php
     $clcUser = auth()->guard(config('call-logger.connect_page.guard'))->user();
-    $clcCanCall = Route::has('call-logger.leads.call') && \Netweb\CallLogger\App\Services\ClickToCall::canCall($clcUser, $lead);
+    $clcCanCall = Route::has('call-logger.leads.call') && \Lefroy\CallLogger\App\Services\ClickToCall::canCall($clcUser, $lead);
 @endphp
 @if($clcCanCall)
     <span class="clc-call-wrap">

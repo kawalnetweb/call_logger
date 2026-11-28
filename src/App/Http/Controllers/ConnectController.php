@@ -1,12 +1,12 @@
 <?php
 
-namespace Netweb\CallLogger\App\Http\Controllers;
+namespace Lefroy\CallLogger\App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Netweb\CallLogger\App\Services\ClientAccess;
-use Netweb\CallLogger\App\Services\SetupLink;
-use Netweb\CallLogger\App\Services\Tenancy;
+use Lefroy\CallLogger\App\Services\ClientAccess;
+use Lefroy\CallLogger\App\Services\SetupLink;
+use Lefroy\CallLogger\App\Services\Tenancy;
 
 class ConnectController extends Controller
 {

@@ -1,6 +1,6 @@
 <?php
 
-namespace Netweb\CallLogger\App\Services;
+namespace Lefroy\CallLogger\App\Services;
 
 /**
  * Display helpers shared by the call logs page and the lead's call history tab.

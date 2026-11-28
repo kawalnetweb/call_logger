@@ -1,6 +1,6 @@
 <?php
 
-namespace Netweb\CallLogger\Contracts;
+namespace Lefroy\CallLogger\Contracts;
 
 use Illuminate\Database\Eloquent\Model;
 
