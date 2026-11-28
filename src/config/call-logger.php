@@ -226,6 +226,8 @@ return [
         // method and its arguments, e.g. ['hasPermission', 'enquiries_view_phone'];
         // others see it masked (calling still works).
         'phone_visible'   => null,
+        // [class, method] given ($lead, detail_fields) returning the ones to show (null = all).
+        'detail_fields_filter' => null,
         // detail_fields paths that hold phone numbers, masked by the same rule.
         'phone_detail_fields' => [],
         // The app's enquiry screen: label => attribute, accessor or relation path

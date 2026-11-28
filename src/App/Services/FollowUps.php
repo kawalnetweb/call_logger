@@ -263,7 +263,12 @@ class FollowUps
     public static function detail(Model $user, Model $lead): array
     {
         $fields = [];
-        foreach (config('call-logger.lead.detail_fields', []) as $label => $path) {
+        $list = config('call-logger.lead.detail_fields', []);
+        // Optional [class, method] that drops fields for this lead (e.g. the client's column settings).
+        if ($filter = config('call-logger.lead.detail_fields_filter')) {
+            $list = app($filter[0])->{$filter[1]}($lead, $list);
+        }
+        foreach ($list as $label => $path) {
             $value = rescue(fn() => data_get($lead, $path), null, false);
             if ($value instanceof \DateTimeInterface) {
                 $value = Carbon::instance($value)->format(str_contains($path, 'created') ? 'd M Y, h:i A' : 'd M Y');
