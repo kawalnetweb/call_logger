@@ -31,18 +31,20 @@ class EnquiryController extends Controller
         abort_if($scope === 'all' && !$canViewAll, 403, 'You can see today\'s enquiries only.');
         $tabs = $manager->tabs($user, $scope);
         $data = $request->validate([
-            'tab'  => 'nullable|in:' . implode(',', array_column($tabs, 'key')),
+            'tab'  => 'nullable|string|max:50',
             'q'    => 'nullable|string|max:100',
             'page' => 'nullable|integer|min:1',
         ]);
         $search = trim((string) ($data['q'] ?? ''));
+        // A tab this user / scope does not have (e.g. renamed since the app last loaded): the first.
+        $tab = in_array($data['tab'] ?? null, array_column($tabs, 'key'), true) ? $data['tab'] : $tabs[0]['key'];
 
         return response()->json([
             'scope'        => $scope,
             'tabs'         => $tabs,
             'can_create'   => $manager->canCreate($user),
             'can_view_all' => $canViewAll,
-        ] + $manager->list($user, $data['tab'] ?? $tabs[0]['key'], $search === '' ? null : $search, (int) ($data['page'] ?? 1), $scope));
+        ] + $manager->list($user, $tab, $search === '' ? null : $search, (int) ($data['page'] ?? 1), $scope));
     }
 
     /** GET /enquiries/form: the create form's fields and options. */
