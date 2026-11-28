@@ -47,12 +47,32 @@ class FollowUps
             : $followUp->getAttribute($config['user_column']);
     }
 
+    /**
+     * SQL for the due time: due_column, or due_fallback_column when it is empty
+     * (e.g. acsaas saves a registration's follow-up date in tentative_date).
+     */
+    public static function dueSql(): string
+    {
+        $config = config('call-logger.follow_ups');
+        return empty($config['due_fallback_column'])
+            ? $config['due_column']
+            : "COALESCE({$config['due_column']}, {$config['due_fallback_column']})";
+    }
+
+    /** A follow-up's due time as stored (see dueSql), or null. */
+    public static function dueOf(Model $followUp)
+    {
+        $config = config('call-logger.follow_ups');
+        return $followUp->getAttribute($config['due_column'])
+            ?? (empty($config['due_fallback_column']) ? null : $followUp->getAttribute($config['due_fallback_column']));
+    }
+
     /** The lead's latest pending follow-up (anyone's), or null. */
     public static function pendingOf(Model $lead): ?Model
     {
         $config = config('call-logger.follow_ups');
         return static::pending($config['model']::query()->where($config['lead_column'], $lead->getKey()))
-            ->orderByDesc($config['due_column'])
+            ->orderByRaw(static::dueSql() . ' DESC')
             ->orderByDesc((new $config['model'])->getKeyName())
             ->first();
     }
@@ -73,7 +93,7 @@ class FollowUps
             return ['type' => 'complete', 'follow_up' => static::toArray($pending, null)];
         }
         $owner = config('call-logger.user_model')::query()->find(static::ownerId($pending, $lead));
-        $due = $pending->getAttribute(config('call-logger.follow_ups.due_column'));
+        $due = static::dueOf($pending);
         return [
             'type'    => 'blocked',
             'message' => 'A follow-up is pending with ' . ($owner?->name ?? 'another counsellor')
@@ -113,14 +133,15 @@ class FollowUps
     public static function list(Model $user, string $filter, int $page = 1, int $perPage = 30): array
     {
         $config = config('call-logger.follow_ups');
-        $due = $config['due_column'];
+        $due = static::dueSql();
         $today = [now()->startOfDay(), now()->endOfDay()];
+        $isToday = fn($q) => $q->whereRaw("{$due} BETWEEN ? AND ?", $today);
         $query = static::forUser($user);
 
         $query = match ($filter) {
-            'today'     => static::pending($query)->whereBetween($due, $today)->orderBy($due),
-            'pending'   => static::pending($query)->orderByRaw("{$due} IS NULL")->orderBy($due),
-            'completed' => static::completed($query)->orderByDesc($config['completed_at_column'] ?? $due)->orderByDesc($query->getModel()->getKeyName()),
+            'today'     => $isToday(static::pending($query))->orderByRaw($due),
+            'pending'   => static::pending($query)->orderByRaw("{$due} IS NULL")->orderByRaw($due),
+            'completed' => static::completed($query)->orderByDesc($config['completed_at_column'] ?? $config['due_column'])->orderByDesc($query->getModel()->getKeyName()),
         };
 
         $paginator = $query->paginate($perPage, ['*'], 'page', $page);
@@ -132,8 +153,8 @@ class FollowUps
             'page'       => $paginator->currentPage(),
             'has_more'   => $paginator->hasMorePages(),
             'counts'     => [
-                'today'   => static::pending(static::forUser($user))->whereBetween($due, $today)->count(),
-                'overdue' => static::pending(static::forUser($user))->where($due, '<', $today[0])->count(),
+                'today'   => $isToday(static::pending(static::forUser($user)))->count(),
+                'overdue' => static::pending(static::forUser($user))->whereRaw("{$due} < ?", [$today[0]])->count(),
                 'pending' => static::pending(static::forUser($user))->count(),
             ],
         ];
@@ -142,7 +163,7 @@ class FollowUps
     public static function toArray(Model $followUp, ?Model $lead, bool $completed = false): array
     {
         $config = config('call-logger.follow_ups');
-        $due = $followUp->getAttribute($config['due_column']);
+        $due = static::dueOf($followUp);
         $due = $due ? Carbon::parse($due) : null;
         $doneAt = $completed ? $followUp->getAttribute($config['completed_at_column'] ?? '') : null;
 
@@ -290,7 +311,7 @@ class FollowUps
             $config = config('call-logger.follow_ups');
             $rows = $config['model']::query()
                 ->where($config['lead_column'], $lead->getKey())
-                ->orderByDesc($config['due_column'])
+                ->orderByRaw(static::dueSql() . ' DESC')
                 ->orderByDesc((new $config['model'])->getKeyName())
                 ->limit(30)
                 ->get();
@@ -302,7 +323,8 @@ class FollowUps
                 // When it was taken (written), for "Followed by X · date".
                 'added_at' => $f->usesTimestamps() && $f->getAttribute($f->getCreatedAtColumn())
                     ? Carbon::parse($f->getAttribute($f->getCreatedAtColumn()))->toIso8601String() : null,
-                'mine' => (int) $f->getAttribute($config['user_column']) === (int) $user->getKey(),
+                // Whose it is (follow_ups.owner): only they complete it here.
+                'mine' => (int) static::ownerId($f, $lead) === (int) $user->getKey(),
             ])->values()->all();
         }
 

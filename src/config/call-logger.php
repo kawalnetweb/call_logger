@@ -116,6 +116,8 @@ return [
         'lead_column'           => 'enquiry_id',
         'user_column'           => 'user_id',
         'due_column'            => 'due_at',
+        // Read when due_column is empty (null = none), e.g. another date column.
+        'due_fallback_column'   => null,
         'done_column'           => 'completed_at',
         'pending_where'         => [],
         // Pending also needs these columns NOT to have these values (null counts as

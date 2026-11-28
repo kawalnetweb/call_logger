@@ -31,7 +31,7 @@ class FollowUpReminders
         // All-day follow-ups (00:00) are reminded later that day, so start from the oldest day.
         $candidates = FollowUps::pending($config['model']::query())
             ->when(($config['owner'] ?? 'user_column') !== 'lead', fn($q) => $q->whereNotNull($config['user_column']))
-            ->whereBetween($config['due_column'], [
+            ->whereRaw(FollowUps::dueSql() . ' BETWEEN ? AND ?', [
                 $oldest->copy()->startOfDay(),
                 $now->copy()->addMinutes(max(static::offsets())),
             ])
@@ -146,7 +146,7 @@ class FollowUpReminders
     /** The due time as stored. */
     protected static function rawDue(Model $followUp): Carbon
     {
-        return Carbon::parse($followUp->getAttribute(config('call-logger.follow_ups.due_column')));
+        return Carbon::parse(FollowUps::dueOf($followUp));
     }
 
     /** Saved with a date only (time 00:00). */
