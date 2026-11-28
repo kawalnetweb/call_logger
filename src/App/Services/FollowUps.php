@@ -244,6 +244,9 @@ class FollowUps
             $users = $userModel::query()->whereKey($rows->pluck($config['user_column'])->filter()->unique()->all())->get()->keyBy(fn($u) => $u->getKey());
             $followUps = $rows->map(fn(Model $f) => static::toArray($f, null, !$pendingIds->has($f->getKey())) + [
                 'by'   => $users->get($f->getAttribute($config['user_column']))?->name,
+                // When it was taken (written), for "Followed by X · date".
+                'added_at' => $f->usesTimestamps() && $f->getAttribute($f->getCreatedAtColumn())
+                    ? Carbon::parse($f->getAttribute($f->getCreatedAtColumn()))->toIso8601String() : null,
                 'mine' => (int) $f->getAttribute($config['user_column']) === (int) $user->getKey(),
             ])->values()->all();
         }
