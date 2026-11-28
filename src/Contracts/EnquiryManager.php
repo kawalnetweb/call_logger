@@ -35,13 +35,19 @@ interface EnquiryManager
      */
     public function create(Model $user, array $input): Model;
 
-    /** $user's list tabs: [['key' => 'open', 'label' => 'Open'], ...]; the first is the default. */
-    public function tabs(Model $user): array;
+    /**
+     * $user's list tabs for $scope ('today': today's enquiries, the default; 'all':
+     * every date): [['key' => 'open', 'label' => 'Open'], ...]; the first is the default.
+     */
+    public function tabs(Model $user, string $scope = 'today'): array;
+
+    /** Whether $user may see every date (scope 'all'; e.g. an enquiry report permission). */
+    public function canViewAll(Model $user): bool;
 
     /**
      * One page of $user's enquiries in $tab, matching $search (id, name or phone):
      * ['items' => [[lead fields + 'status', 'stream', 'date']], 'has_more' => bool,
      *  'counts' => [tab => n]].
      */
-    public function list(Model $user, string $tab, ?string $search, int $page): array;
+    public function list(Model $user, string $tab, ?string $search, int $page, string $scope = 'today'): array;
 }

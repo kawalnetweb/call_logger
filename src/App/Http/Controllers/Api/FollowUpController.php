@@ -29,7 +29,8 @@ class FollowUpController extends Controller
             'page'   => 'nullable|integer|min:1',
         ]);
 
-        return response()->json(FollowUps::list($request->user(), $data['filter'] ?? 'today', (int) ($data['page'] ?? 1)));
+        return response()->json(FollowUps::list($request->user(), $data['filter'] ?? 'today', (int) ($data['page'] ?? 1))
+            + ['can_view_all_enquiries' => $this->canViewAllEnquiries($request)]);
     }
 
     /** GET /leads?q=…: the counsellor's leads (every lead for admins) matching id, name or phone. */
@@ -48,6 +49,13 @@ class FollowUpController extends Controller
     }
 
     /** GET /leads/{id}: one enquiry the counsellor may call (any for admins), with its follow-ups and calls. */
+    /** Whether the user may open every date's enquiries (the app's "View all enquiries" link). */
+    protected function canViewAllEnquiries(Request $request): bool
+    {
+        $class = config('call-logger.enquiries.manager');
+        return $class && class_exists($class) && app($class)->canViewAll($request->user());
+    }
+
     public function show(Request $request, $id)
     {
         $lead = config('call-logger.lead.model')::query()->find($id);

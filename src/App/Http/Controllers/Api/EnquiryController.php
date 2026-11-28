@@ -18,11 +18,18 @@ use RuntimeException;
  */
 class EnquiryController extends Controller
 {
-    /** GET /enquiries?tab=&q=&page=: tabs, counts and one page of the counsellor's enquiries. */
+    /**
+     * GET /enquiries?scope=today|all&tab=&q=&page=: tabs, counts and one page of the
+     * user's enquiries; today's by default, every date for users who may (canViewAll).
+     */
     public function index(Request $request)
     {
         $manager = $this->manager();
-        $tabs = $manager->tabs($request->user());
+        $user = $request->user();
+        $scope = $request->query('scope') === 'all' ? 'all' : 'today';
+        $canViewAll = $manager->canViewAll($user);
+        abort_if($scope === 'all' && !$canViewAll, 403, 'You can see today\'s enquiries only.');
+        $tabs = $manager->tabs($user, $scope);
         $data = $request->validate([
             'tab'  => 'nullable|in:' . implode(',', array_column($tabs, 'key')),
             'q'    => 'nullable|string|max:100',
@@ -30,8 +37,12 @@ class EnquiryController extends Controller
         ]);
         $search = trim((string) ($data['q'] ?? ''));
 
-        return response()->json(['tabs' => $tabs, 'can_create' => $manager->canCreate($request->user())]
-            + $manager->list($request->user(), $data['tab'] ?? $tabs[0]['key'], $search === '' ? null : $search, (int) ($data['page'] ?? 1)));
+        return response()->json([
+            'scope'        => $scope,
+            'tabs'         => $tabs,
+            'can_create'   => $manager->canCreate($user),
+            'can_view_all' => $canViewAll,
+        ] + $manager->list($user, $data['tab'] ?? $tabs[0]['key'], $search === '' ? null : $search, (int) ($data['page'] ?? 1), $scope));
     }
 
     /** GET /enquiries/form: the create form's fields and options. */
