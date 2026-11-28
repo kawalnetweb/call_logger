@@ -57,7 +57,8 @@ return [
     | public_url: address the phones use for this CRM. null = the address the
     |   admin opened the page with (keeps subdomains and sub-folders).
     | organisation_name: shown in the app. null = the logged-in user's client
-    |   name, else APP_NAME.
+    |   name, else the tenant's (TenantResolver::name(), if the resolver has
+    |   one), else APP_NAME.
     */
     'connect_page' => [
         'path'       => 'call-tracker/connect',

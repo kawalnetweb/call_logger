@@ -37,7 +37,10 @@ class SetupLink
 
     public static function organisationName($user = null): string
     {
+        // A TenantResolver may name the current tenant (optional name() method).
+        $resolver = Tenancy::resolver();
+        $tenantName = $resolver && method_exists($resolver, 'name') ? $resolver->name() : null;
         return config('call-logger.organisation_name')
-            ?: ($user?->client?->name ?? config('app.name'));
+            ?: ($user?->client?->name ?? ($tenantName ?: config('app.name')));
     }
 }
