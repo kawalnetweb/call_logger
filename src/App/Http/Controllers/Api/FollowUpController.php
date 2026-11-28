@@ -51,10 +51,12 @@ class FollowUpController extends Controller
     public function show(Request $request, $id)
     {
         $lead = config('call-logger.lead.model')::query()->find($id);
-        if (!$lead || !ClickToCall::canCall($request->user(), $lead)) {
+        if (!$lead || !EnquiryController::canOpen($request->user(), $lead)) {
             return response()->json(['message' => 'Enquiry not found, or not assigned to you.'], 404);
         }
-        return response()->json(FollowUps::detail($request->user(), $lead));
+        // Assign / Reassign button, when the CRM allows it for this user.
+        $assignment = EnquiryController::assigner()?->assignment($request->user(), $lead);
+        return response()->json(FollowUps::detail($request->user(), $lead) + ['assignment' => $assignment]);
     }
 
     /**

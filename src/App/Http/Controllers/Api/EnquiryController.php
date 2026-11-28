@@ -5,6 +5,9 @@ namespace Netweb\CallLogger\App\Http\Controllers\Api;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Netweb\CallLogger\App\Services\FollowUps;
+use Illuminate\Database\Eloquent\Model;
+use Netweb\CallLogger\App\Services\ClickToCall;
+use Netweb\CallLogger\Contracts\EnquiryAssigner;
 use Netweb\CallLogger\Contracts\EnquiryManager;
 use RuntimeException;
 
@@ -18,7 +21,7 @@ class EnquiryController extends Controller
     public function index(Request $request)
     {
         $manager = $this->manager();
-        $tabs = $manager->tabs();
+        $tabs = $manager->tabs($request->user());
         $data = $request->validate([
             'tab'  => 'nullable|in:' . implode(',', array_column($tabs, 'key')),
             'q'    => 'nullable|string|max:100',
@@ -61,6 +64,48 @@ class EnquiryController extends Controller
             return response()->json(['message' => $e->getMessage()], 422);
         }
         return response()->json(['lead' => FollowUps::leadArray($lead)], 201);
+    }
+
+    /** GET /leads/{id}/assignment: who the enquiry can be (re)assigned to by this user. */
+    public function assignment(Request $request, $id)
+    {
+        $assigner = static::assigner();
+        $lead = config('call-logger.lead.model')::query()->find($id);
+        abort_unless($assigner && $lead && static::canOpen($request->user(), $lead), 404, 'Enquiry not found.');
+        return response()->json(['assignment' => $assigner->assignment($request->user(), $lead)]);
+    }
+
+    /** POST /leads/{id}/assignment {user_id}: assigns it with the CRM's own code. */
+    public function assign(Request $request, $id)
+    {
+        $assigner = static::assigner();
+        $lead = config('call-logger.lead.model')::query()->find($id);
+        abort_unless($assigner && $lead && static::canOpen($request->user(), $lead), 404, 'Enquiry not found.');
+        $data = $request->validate(['user_id' => 'required|integer'], ['user_id.required' => 'Choose a counsellor.']);
+        try {
+            $assigner->assign($request->user(), $lead, (int) $data['user_id']);
+        } catch (RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+        return response()->json(['assignment' => $assigner->assignment($request->user(), $lead->fresh())]);
+    }
+
+    /** The host's EnquiryAssigner (the enquiries manager, when it assigns), or null. */
+    public static function assigner(): ?EnquiryAssigner
+    {
+        $class = config('call-logger.enquiries.manager');
+        $manager = $class && class_exists($class) ? app($class) : null;
+        return $manager instanceof EnquiryAssigner ? $manager : null;
+    }
+
+    /** Assigned to $user (or all for admins), or one $user may (re)assign. */
+    public static function canOpen($user, Model $lead): bool
+    {
+        if (ClickToCall::canCall($user, $lead)) {
+            return true;
+        }
+        $assigner = static::assigner();
+        return $assigner !== null && $assigner->assignment($user, $lead) !== null;
     }
 
     protected function manager(): EnquiryManager

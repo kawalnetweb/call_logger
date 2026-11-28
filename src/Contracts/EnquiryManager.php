@@ -35,8 +35,8 @@ interface EnquiryManager
      */
     public function create(Model $user, array $input): Model;
 
-    /** List tabs: [['key' => 'open', 'label' => 'Open'], ...]; the first is the default. */
-    public function tabs(): array;
+    /** $user's list tabs: [['key' => 'open', 'label' => 'Open'], ...]; the first is the default. */
+    public function tabs(Model $user): array;
 
     /**
      * One page of $user's enquiries in $tab, matching $search (id, name or phone):
