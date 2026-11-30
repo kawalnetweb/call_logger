@@ -13,25 +13,47 @@ database per client chosen by subdomain. Requires Laravel 11+, PHP 8.2+, Sanctum
 ```jsonc
 // composer.json of the host project
 "repositories": {
-    "call-logger": { "type": "path", "url": "packages/call-logger", "options": { "symlink": true } }
+    "call-logger": { "type": "vcs", "url": "git@github-kawalnetweb:kawalnetweb/call_logger.git" }
 }
 ```
 
+`github-kawalnetweb` is an SSH host alias (`~/.ssh/config`: `HostName github.com`,
+`IdentityFile` = a key with read access to this private repository). Every
+machine that runs `composer install`, servers included, needs that alias.
+
+### acsaas
+
+The package config (`src/config/call-logger.php`) is set up for acsaas, so it
+needs no `config/call-logger.php`:
+
 ```sh
-composer require "lefroy/call-logger:*@dev"
-php artisan vendor:publish --tag=call-logger-config   # config/call-logger.php
+composer require lefroy/call-logger:dev-main
+php artisan call-logger:migrate               # tables in every client database
 ```
 
-When the package moves to its own repository, only the `repositories` entry
-changes (`"type": "vcs", "url": "git@github.com:…/call-logger.git"`). For local
-development of several projects at once, point each one's path repository at
-the same folder.
+Then the `CALL_LOGGER_*` keys in `.env` (at least `CALL_LOGGER_FCM_CREDENTIALS`).
 
-## 2. Configure (`config/call-logger.php`)
+### Changing the package
 
-Keep only the keys that differ from the package defaults
+Work in a clone of this repository, then in the host:
+
+```sh
+composer update lefroy/call-logger            # and commit composer.lock
+```
+
+To try changes before pushing, point `vendor/lefroy/call-logger` at the clone
+(a symlink or junction); `composer update` puts the real copy back.
+
+## 2. Configure another project (`config/call-logger.php`)
+
+```sh
+php artisan vendor:publish --tag=call-logger-config
+```
+
+Keep only the keys that differ from the package config
 (`src/config/call-logger.php`, every key documented there). Each top-level key
-replaces the default as a whole.
+replaces the package's as a whole, so a project other than acsaas sets every
+key that names an `App\CallLogger` class or an acsaas model.
 
 | Key | What to set |
 |---|---|
