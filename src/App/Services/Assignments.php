@@ -33,7 +33,7 @@ class Assignments
             })
             ->orderByDesc($config['date_column'])
             ->limit($limit)
-            ->get(array_unique([$config['lead_column'], $config['date_column']]))
+            ->get()
             ->unique($config['lead_column']);
 
         $leads = config('call-logger.lead.model')::query()
@@ -43,9 +43,17 @@ class Assignments
 
         $items = $rows
             ->filter(fn($r) => $leads->has($r->getAttribute($config['lead_column'])))
-            ->map(fn($r) => FollowUps::leadArray($leads[$r->getAttribute($config['lead_column'])]) + [
-                'assigned_at' => Carbon::parse($r->getAttribute($config['date_column']))->toIso8601String(),
-            ])
+            ->map(function ($r) use ($config, $leads) {
+                $lead = $leads[$r->getAttribute($config['lead_column'])];
+                $label = empty($config['label_path']) ? null : rescue(fn() => data_get($r, $config['label_path']), null, false);
+                return FollowUps::leadArray($lead) + [
+                    'assigned_at' => Carbon::parse($r->getAttribute($config['date_column']))->toIso8601String(),
+                    // When the lead was first entered, and a short label (assignments.label_path).
+                    'created_at'  => $lead->usesTimestamps() && $lead->getAttribute($lead->getCreatedAtColumn())
+                        ? Carbon::parse($lead->getAttribute($lead->getCreatedAtColumn()))->toIso8601String() : null,
+                    'label'       => is_scalar($label) && trim((string) $label) !== '' ? trim((string) $label) : null,
+                ];
+            })
             ->values();
 
         return ['count' => $items->count(), 'leads' => $items];

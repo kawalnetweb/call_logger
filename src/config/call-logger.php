@@ -181,6 +181,8 @@ return [
         'date_column' => 'created_at',
         'where'       => [],
         'where_null'  => [],
+        // Short label shown with each one: a path on the assignment row (e.g. 'stream.name'), or null.
+        'label_path'  => null,
     ],
 
     /*
