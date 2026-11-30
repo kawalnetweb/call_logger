@@ -16,6 +16,7 @@ use Illuminate\Validation\Rule;
  *   hide_if [key => value|[values]] (hidden when all match),
  *   value_when_hidden (sent instead when hidden, e.g. a fixed note),
  *   section (heading shown above the field when it changes), readonly,
+ *   half (half width: the app puts two consecutive half fields in one row),
  *   depends_on (key of a select): only options whose `for` is its value are offered,
  *   multiselect: a list of option values (default too); no conditions on it.
  * Conditions on keys not in the form are ignored. The app applies the same rules.
