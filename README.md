@@ -21,39 +21,39 @@ database per client chosen by subdomain. Requires Laravel 11+, PHP 8.2+, Sanctum
 `IdentityFile` = a key with read access to this private repository). Every
 machine that runs `composer install`, servers included, needs that alias.
 
-### acsaas
-
-The package config (`src/config/call-logger.php`) is set up for acsaas, so it
-needs no `config/call-logger.php`:
-
 ```sh
-composer require lefroy/call-logger:dev-main
-php artisan call-logger:migrate               # tables in every client database
+composer require lefroy/call-logger:^0.1
+php artisan vendor:publish --tag=call-logger-config   # config/call-logger.php (step 2)
+php artisan migrate                # one database; with a database per client:
+php artisan call-logger:migrate    #   tables in every client database
 ```
 
 Then the `CALL_LOGGER_*` keys in `.env` (at least `CALL_LOGGER_FCM_CREDENTIALS`).
+The package config holds neutral defaults; each host keeps its own settings and
+CRM adapters (`App\CallLogger\…`) in its own project (e.g. acsaas:
+`config/call-logger.php`, `app/CallLogger/`).
 
 ### Changing the package
 
 Work in a clone of this repository, then in the host:
 
 ```sh
-composer update lefroy/call-logger            # and commit composer.lock
+git tag v0.1.1 && git push --tags           # in this repository: a new version
+composer update lefroy/call-logger           # in the host; commit composer.lock
 ```
 
 To try changes before pushing, point `vendor/lefroy/call-logger` at the clone
 (a symlink or junction); `composer update` puts the real copy back.
 
-## 2. Configure another project (`config/call-logger.php`)
+## 2. Configure (`config/call-logger.php`)
 
 ```sh
 php artisan vendor:publish --tag=call-logger-config
 ```
 
-Keep only the keys that differ from the package config
+Keep only the keys that differ from the package defaults
 (`src/config/call-logger.php`, every key documented there). Each top-level key
-replaces the package's as a whole, so a project other than acsaas sets every
-key that names an `App\CallLogger` class or an acsaas model.
+replaces the default as a whole.
 
 | Key | What to set |
 |---|---|
