@@ -42,8 +42,8 @@ class HostMenu
                     'url' => route('call-logger.devices'),
                     'icon' => 'fa-solid fa-mobile-screen',
                     'image' => 'icon-2.svg',
-                    'active' => $currentRoute === 'call-logger.devices',
-                    'permission' => CallVisibility::seesAll($user),
+                    'active' => in_array($currentRoute, ['call-logger.devices', 'call-logger.devices.sync']),
+                    'permission' => CallVisibility::seesAll($user) || SyncSettings::canChange($user),
                 ],
                 [
                     'name' => 'Connect Phone',

@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Lefroy\CallLogger\App\Models\CallLoggerSetting;
 use Lefroy\CallLogger\App\Services\SetupLink;
+use Lefroy\CallLogger\App\Services\SyncSettings;
 
 class DeviceController extends Controller
 {
@@ -26,7 +27,7 @@ class DeviceController extends Controller
     /**
      * Remote config the app applies on start and after each heartbeat.
      */
-    public function config()
+    public function config(Request $request)
     {
         $settings = CallLoggerSetting::allSettings();
 
@@ -38,6 +39,8 @@ class DeviceController extends Controller
             'wifi_only_default'    => (bool) $settings['wifi_only_default'],
             'heartbeat_hours'      => (int) $settings['heartbeat_hours'],
             'recording_folders'    => $settings['recording_folders'],
+            // Set in the CRM (Devices → Sync settings); the app cannot change it.
+            'sync'                 => SyncSettings::forDevice($request->attributes->get('callDevice')),
         ]);
     }
 

@@ -21,6 +21,10 @@ Route::middleware(config('call-logger.connect_page.middleware'))->group(function
     Route::get('call-tracker/devices', [DeviceListController::class, 'index'])->name('call-logger.devices');
     Route::post('call-tracker/devices/{id}/toggle', [DeviceListController::class, 'toggle'])
         ->whereNumber('id')->name('call-logger.devices.toggle');
+    Route::get('call-tracker/devices/{id}/sync', [DeviceListController::class, 'editSync'])
+        ->whereNumber('id')->name('call-logger.devices.sync');
+    Route::put('call-tracker/devices/{id}/sync', [DeviceListController::class, 'updateSync'])
+        ->whereNumber('id')->name('call-logger.devices.sync.update');
 });
 
 // Public: the privacy policy linked from the Google Play listing.

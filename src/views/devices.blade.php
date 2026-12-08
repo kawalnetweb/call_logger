@@ -2,6 +2,7 @@
 @section('title', 'Devices')
 @php
     use Lefroy\CallLogger\App\Services\CallFormat;
+    use Lefroy\CallLogger\App\Services\SyncSettings;
     $breadcrumb = config('call-logger.connect_page.breadcrumb_component');
     $stale = now()->subDay();
     $counts = [
@@ -83,7 +84,25 @@
                                 {{ $device->last_seen_at?->diffForHumans() ?? 'Never' }}
                                 @if($device->last_call_at)<div class="text-muted small">Last call {{ $device->last_call_at->diffForHumans() }}</div>@endif
                             </td>
-                            <td><span class="clc-badge clc-badge-{{ $recTone }}" title="{{ $recHelp }}">{{ $recLabel }}</span></td>
+                            <td>
+                                <span class="clc-badge clc-badge-{{ $recTone }}" title="{{ $recHelp }}">{{ $recLabel }}</span>
+                                {{-- Sync settings, set on this page (Sync settings). --}}
+                                @php($sync = SyncSettings::forDevice($device))
+                                @if($sync['calls'] === 'enquiry')
+                                    <div class="text-info small mt-1"><i class="fa-solid fa-filter"></i> Enquiry calls only</div>
+                                @endif
+                                @if(!$sync['upload_recordings'])
+                                    <div class="text-warning small mt-1"><i class="fa-solid fa-microphone-slash"></i> Recordings off</div>
+                                @endif
+                                @foreach(SyncSettings::reportedSims($device) as $sim)
+                                    @php($mode = ((array) $sync['sims'])[$sim['id']] ?? 'all')
+                                    @if($mode !== 'all')
+                                        <div class="small mt-1 {{ $mode === 'off' ? 'text-danger' : 'text-muted' }}">
+                                            {{ $sim['name'] ?? 'SIM '.($sim['slot'] ?? '?') }}: {{ SyncSettings::MODES[$mode] }}
+                                        </div>
+                                    @endif
+                                @endforeach
+                            </td>
                             <td>
                                 @if(!$device->is_active)
                                     <span class="clc-badge clc-badge-secondary">Blocked</span>
@@ -95,14 +114,21 @@
                             </td>
                             <td class="text-end">{{ $device->calls_count }}</td>
                             <td class="text-end {{ $device->pending_count > 0 ? 'text-warning fw-medium' : '' }}">{{ $device->pending_count }}</td>
-                            <td class="text-end">
-                                <form method="post" action="{{ route('call-logger.devices.toggle', $device->id) }}"
+                            <td class="text-end text-nowrap">
+                                @if($canSetSync)
+                                    <a href="{{ route('call-logger.devices.sync', $device->id) }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="fa-solid fa-sliders"></i> Sync settings
+                                    </a>
+                                @endif
+                                @if($canBlock)
+                                <form method="post" class="d-inline" action="{{ route('call-logger.devices.toggle', $device->id) }}"
                                       onsubmit="return confirm('{{ $device->is_active ? 'Block this phone? It will stop syncing until unblocked.' : 'Unblock this phone?' }}')">
                                     @csrf
                                     <button type="submit" class="btn btn-sm {{ $device->is_active ? 'btn-outline-danger' : 'btn-outline-success' }}">
                                         {{ $device->is_active ? 'Block' : 'Unblock' }}
                                     </button>
                                 </form>
+                                @endif
                             </td>
                         </tr>
                     @empty

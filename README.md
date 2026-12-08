@@ -60,6 +60,7 @@ replaces the default as a whole.
 | `user_model`, `user_active_scope` | Model counsellors log in with; scope that keeps active users |
 | `lead.*` | Lead model, phone / name / assigned-user columns, route of the lead page |
 | `admin_methods` | User methods that make someone an admin (sees all calls, devices, QR page) |
+| `sync_settings.*` | Who besides admins may set phones' sync settings (recordings, per-SIM) on the Devices page; null = admins only |
 | `connect_page.*` | Middleware, guard and layout of the CRM pages |
 | `branch_session_key` | Session key of the selected branch (filters calls), or null |
 | `follow_ups.*` | Follow-up model and columns, or `model => null` for no reminders |

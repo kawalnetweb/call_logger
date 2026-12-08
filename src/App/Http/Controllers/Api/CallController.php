@@ -12,13 +12,16 @@ use Lefroy\CallLogger\App\Services\EnquiryMatcher;
 use Lefroy\CallLogger\App\Services\PhoneNormalizer;
 use Lefroy\CallLogger\App\Services\RecordingStorage;
 use Lefroy\CallLogger\App\Services\ClientScope;
+use Lefroy\CallLogger\App\Services\SyncSettings;
 
 class CallController extends Controller
 {
     /**
      * Receive call details, one or a batch of up to 50.
      * Resending a call the server already has is safe: it is reported as a
-     * duplicate and left unchanged.
+     * duplicate and left unchanged. With the phone set to "Enquiry calls only"
+     * (Devices → Sync settings), a call matching no enquiry is not kept: it is
+     * answered as skipped, with id 0 and no recording wanted.
      */
     public function store(Request $request)
     {
@@ -39,6 +42,7 @@ class CallController extends Controller
         $leadName = config('call-logger.lead.name_column');
         $results = [];
         $matches = []; // last10 → lead, so a batch calling one number many times looks it up once
+        $enquiryOnly = SyncSettings::enquiryCallsOnly($device);
 
         foreach ($data['calls'] as $item) {
             $call = CallLog::firstOrNew([
@@ -82,6 +86,20 @@ class CallController extends Controller
                         ->where('device_call_id', $item['device_call_id'])
                         ->firstOrFail();
                     $duplicate = true;
+                }
+
+                if ($enquiryOnly && !$duplicate && !$call->enquiry_id) {
+                    $call->delete();
+                    // id 0: older apps treat it as sent with nothing more to do.
+                    $results[] = [
+                        'device_call_id'     => $item['device_call_id'],
+                        'id'                 => 0,
+                        'duplicate'          => false,
+                        'skipped'            => true,
+                        'enquiry'            => null,
+                        'recording_required' => false,
+                    ];
+                    continue;
                 }
             }
 

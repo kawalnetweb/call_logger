@@ -18,6 +18,7 @@ class CallDevice extends Model
         'android_version',
         'app_version',
         'permissions',
+        'sync_settings',
         'pending_count',
         'last_seen_at',
         'last_call_at',
@@ -26,6 +27,7 @@ class CallDevice extends Model
 
     protected $casts = [
         'permissions'  => 'array',
+        'sync_settings' => 'array',
         'is_active'    => 'boolean',
         'last_seen_at' => 'datetime',
         'last_call_at' => 'datetime',

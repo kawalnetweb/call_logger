@@ -50,6 +50,20 @@ return [
     'admin_methods' => ['isAdmin'],
 
     /*
+    | Each phone's sync settings (send recordings, which SIMs sync) are set in the
+    | CRM on the Devices page; the app only shows them. Who may change them besides
+    | admins (admin_methods); both null = admins only.
+    |
+    | permission: checked with Laravel's $user->can().
+    | allowed:    [Class::class, 'method'] given the user, returns bool, for CRMs
+    |             with their own permission rules (used instead of permission).
+    */
+    'sync_settings' => [
+        'permission' => null,
+        'allowed'    => null,
+    ],
+
+    /*
     | CRM panel pages: "Connect phone" (the QR code a counsellor scans in the
     | app so the phone knows which CRM to talk to) and "Call logs". Both use
     | the middleware, guard and layout below.
